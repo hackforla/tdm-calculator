@@ -11,7 +11,8 @@ const getAll = async (req, res) => {
     res.status(200).json(projects);
     return;
   } catch (err) {
-    res.status(500).send(err);
+    console.error("Error in getAll:", err);
+    res.status(500).json({ error: "Internal server error." });
   }
 };
 
@@ -222,7 +223,8 @@ const snapshot = async (req, res) => {
       res.sendStatus(204);
     }
   } catch (err) {
-    res.status(500).send(err);
+    console.error("Error in snapshot:", err);
+    res.status(500).json({ error: "Internal server error." });
   }
 };
 
@@ -264,7 +266,8 @@ const verifyReplacement = async (req, res) => {
       });
     }
   } catch (err) {
-    res.status(500).send(err);
+    console.error("Error in verifyReplacement:", err);
+    res.status(500).json({ error: "Internal server error." });
   }
 };
 
@@ -283,7 +286,8 @@ const replaceByProject = async (req, res) => {
       res.sendStatus(204);
     }
   } catch (err) {
-    res.status(500).send(err);
+    console.error("Error in replaceByProject:", err);
+    res.status(500).json({ error: "Internal server error." });
   }
 };
 
