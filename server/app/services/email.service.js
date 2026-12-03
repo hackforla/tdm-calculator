@@ -5,6 +5,7 @@ const mssql = require("mssql");
 const clientUrl = process.env.CLIENT_URL;
 const laCityEmail = process.env.EMAIL_PUBLIC_COMMENT_LA_CITY;
 const webTeamEmail = process.env.EMAIL_PUBLIC_COMMENT_WEB_TEAM;
+const notificationReceiverEmail = process.env.EMAIL_RECEIVER;
 const droCentralEmail = process.env.DRO_CENTRAL_EMAIL;
 const droValleyEmail = process.env.DRO_VALLEY_EMAIL;
 const droWestsideEmail = process.env.DRO_WESTSIDE_EMAIL;
@@ -109,7 +110,7 @@ const sendPermissionUpgradeNotification = async (
               <p><strong>Updated by:</strong> ${safeUpdatedByEmail}</p>`;
 
   return smtpService.send({
-    to: laCityEmail,
+    to: notificationReceiverEmail,
     subject,
     text,
     html

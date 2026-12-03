@@ -60,7 +60,7 @@ const send = async msg => {
     }
     const info = await transporter.sendMail(mailOptions);
     const msg = `Message sent: ${info.messageId}`;
-    console.log(msg);
+    // console.log(msg);
     return msg;
   } catch (err) {
     console.error("Error sending email: %s", JSON.stringify(err, null, 2));
