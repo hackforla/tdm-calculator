@@ -451,28 +451,82 @@ describe("Account API endpoints for security admin", () => {
 
   // PUT "/:id/roles" Update roles for an account to give admin priviliges
   it("should grant admin role to another user while logged in as security admin", async () => {
+    smtpMail.send.mockClear();
     const res = await request(server)
       .put(`/api/accounts/${newUserId}/roles`)
       .set("Authorization", `Bearer ${adminToken}`)
       .send({
         id: newUserId,
         isAdmin: true,
-        isSecurityAdmin: true
+        isSecurityAdmin: true,
+        isDro: false
       });
     expect(res.statusCode).toEqual(200);
+    expect(res.body.notificationFailed).toBe(false);
+    expect(smtpMail.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: process.env.EMAIL_PUBLIC_COMMENT_LA_CITY,
+        subject: "TDM account permissions upgraded: AlexJohnson@test.com",
+        text: expect.stringContaining(
+          "Permissions granted: Admin, Security Admin"
+        )
+      })
+    );
   });
 
   // PUT "/:id/roles" Update roles for an account to revoke admin priviliges
   it("should revoke admin role to another user while logged in as security admin", async () => {
+    smtpMail.send.mockClear();
     const res = await request(server)
       .put(`/api/accounts/${newUserId}/roles`)
       .set("Authorization", `Bearer ${adminToken}`)
       .send({
         id: newUserId,
         isAdmin: false,
-        isSecurityAdmin: false
+        isSecurityAdmin: false,
+        isDro: false
       });
     expect(res.statusCode).toEqual(200);
+    expect(smtpMail.send).not.toHaveBeenCalled();
+  });
+
+  // PUT "/:id/roles" A failed notification email must not fail the role update
+  it("should still update roles and flag the failure when the notification email fails", async () => {
+    smtpMail.send.mockClear();
+    smtpMail.send.mockRejectedValueOnce(new Error("SMTP unavailable"));
+    const consoleError = jest
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+
+    const res = await request(server)
+      .put(`/api/accounts/${newUserId}/roles`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        id: newUserId,
+        isAdmin: false,
+        isSecurityAdmin: false,
+        isDro: true
+      });
+    expect(res.statusCode).toEqual(200);
+    expect(res.body.isSuccess).toBe(true);
+    expect(res.body.notificationFailed).toBe(true);
+    expect(smtpMail.send).toHaveBeenCalledTimes(1);
+    expect(consoleError).toHaveBeenCalledWith(
+      expect.stringContaining("permission upgrade notification failed")
+    );
+    consoleError.mockRestore();
+
+    // Revoke DRO again so later tests see the account without roles
+    const revoke = await request(server)
+      .put(`/api/accounts/${newUserId}/roles`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        id: newUserId,
+        isAdmin: false,
+        isSecurityAdmin: false,
+        isDro: false
+      });
+    expect(revoke.statusCode).toEqual(200);
   });
 
   // GET "/" Get all accounts (Security Admin only)

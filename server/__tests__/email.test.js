@@ -15,6 +15,9 @@ const {
   sendResetPasswordConfirmation
 } = require("../app/services/email.service");
 const {
+  sendPermissionUpgradeNotification
+} = require("../app/services/email.service");
+const {
   sendSnapshotSubmissionToDRO
 } = require("../app/services/email.service");
 
@@ -135,6 +138,29 @@ describe("email API unit tests", () => {
       subject: "Confirm Password Reset for TDM Calculator",
       text: "Confirm Password Reset for TDM Calculator",
       html: expectedHtml
+    });
+  });
+
+  it("sendPermissionUpgradeNotification", async () => {
+    const account = {
+      firstName: "Alex",
+      lastName: "Johnson",
+      email: "alex@example.com"
+    };
+    const upgradedRoles = ["Admin", "Security Admin"];
+    const updatedBy = { email: "security-admin@example.com" };
+
+    await sendPermissionUpgradeNotification(account, upgradedRoles, updatedBy);
+
+    expect(smtpMail.send).toHaveBeenCalledWith({
+      to: process.env.EMAIL_PUBLIC_COMMENT_LA_CITY,
+      subject: "TDM account permissions upgraded: alex@example.com",
+      text: expect.stringContaining(
+        "Permissions granted: Admin, Security Admin"
+      ),
+      html: expect.stringContaining(
+        "<strong>Permissions granted:</strong> Admin, Security Admin"
+      )
     });
   });
 
