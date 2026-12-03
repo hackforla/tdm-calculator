@@ -161,8 +161,12 @@ const put = async (req, res) => {
 
 const putRoles = async (req, res) => {
   try {
-    await accountService.updateRoles(req.body);
-    res.sendStatus(200);
+    const response = await accountService.updateRoles(req.body, req.user);
+    if (response.isSuccess) {
+      res.status(200).json(response);
+    } else {
+      res.status(500).json(response);
+    }
   } catch (err) {
     res.status(500).send(err);
   }

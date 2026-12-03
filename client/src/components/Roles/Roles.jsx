@@ -215,8 +215,14 @@ const Roles = ({ contentContainerRef }) => {
     };
 
     try {
-      await accountService.putRoles(reqBody);
-      toast.add(msg);
+      const response = await accountService.putRoles(reqBody);
+      if (response.data && response.data.notificationFailed) {
+        toast.add(
+          `${msg} However, the email notifying LADOT of this permission upgrade failed to send. Please let LADOT know directly.`
+        );
+      } else {
+        toast.add(msg);
+      }
     } catch (err) {
       toast.add(err);
     }
