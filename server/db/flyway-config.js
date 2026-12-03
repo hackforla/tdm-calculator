@@ -12,6 +12,11 @@ module.exports = function () {
   // Connections to the local machine should not be encrypted, so we
   // don't have to set up SSL certs
   const encrypt = host === "localhost" ? "false" : "true";
+  // Local SQL Server instances typically use a self-signed certificate
+  const trustServerCertificate =
+    process.env.SQL_TRUST_SERVER_CERTIFICATE === "true"
+      ? ";trustServerCertificate=true"
+      : "";
   // On Windows, SQL Server might have an instance name instead of a port.
   const origin = instance
     ? `${host}\\${instance}`
@@ -21,7 +26,7 @@ module.exports = function () {
 
   return {
     flywayArgs: {
-      url: `jdbc:sqlserver://${origin};databaseName=${databaseName};encrypt=${encrypt}`,
+      url: `jdbc:sqlserver://${origin};databaseName=${databaseName};encrypt=${encrypt}${trustServerCertificate}`,
       locations: `filesystem:${__dirname}/migration`,
       user: username,
       password: password,
