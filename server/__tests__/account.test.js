@@ -465,7 +465,7 @@ describe("Account API endpoints for security admin", () => {
     expect(res.body.notificationFailed).toBe(false);
     expect(smtpMail.send).toHaveBeenCalledWith(
       expect.objectContaining({
-        to: process.env.EMAIL_PUBLIC_COMMENT_LA_CITY,
+        to: process.env.EMAIL_RECEIVER,
         subject: "TDM account permissions upgraded: AlexJohnson@test.com",
         text: expect.stringContaining(
           "Permissions granted: Admin, Security Admin"
