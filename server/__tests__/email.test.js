@@ -153,7 +153,7 @@ describe("email API unit tests", () => {
     await sendPermissionUpgradeNotification(account, upgradedRoles, updatedBy);
 
     expect(smtpMail.send).toHaveBeenCalledWith({
-      to: process.env.EMAIL_PUBLIC_COMMENT_LA_CITY,
+      to: process.env.EMAIL_RECEIVER,
       subject: "TDM account permissions upgraded: alex@example.com",
       text: expect.stringContaining(
         "Permissions granted: Admin, Security Admin"
