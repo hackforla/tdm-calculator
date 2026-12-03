@@ -1,5 +1,5 @@
 import PropTypes from "prop-types";
-import { useContext, useRef } from "react";
+import React, { useContext, useRef } from "react";
 import { createUseStyles } from "react-jss";
 import Popup from "reactjs-popup";
 import CalculationsContext from "../../contexts/CalculationsContext";
@@ -275,7 +275,7 @@ const WizardFooter = ({
         ) : null}
       </div>
 
-      {page === 5 ? (
+      {page === 5 && rules && rules.length ? (
         formattedDateModified && loggedInUserId ? (
           <div className={classes.datesStatus}>
             <div>
@@ -284,7 +284,9 @@ const WizardFooter = ({
             </div>
             <div>
               <strong>Guidelines Version: </strong>
-              {formatCalculation(calculations[projectNameRule.calculationId])}
+              {formatCalculation(
+                calculations?.[projectNameRule?.calculationId]
+              )}
             </div>
             {isAdmin && (
               <div>
@@ -323,7 +325,9 @@ const WizardFooter = ({
           <div className={classes.datesStatus}>
             <div>
               <strong>Guidelines Version: </strong>
-              {formatCalculation(calculations[projectNameRule.calculationId])}
+              {formatCalculation(
+                calculations?.[projectNameRule?.calculationId]
+              )}
             </div>
             <div className={classes.pdfTimeText}>
               <strong>Status: </strong>
