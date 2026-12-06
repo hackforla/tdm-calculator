@@ -11,7 +11,8 @@ const getAll = async (req, res) => {
     res.status(200).json(projects);
     return;
   } catch (err) {
-    res.status(500).send(err);
+    console.error("Error in getAll:", err);
+    res.status(500).json({ error: "Internal server error." });
   }
 };
 
@@ -20,7 +21,8 @@ const getById = async (req, res) => {
     const project = await getProject(req, res);
     res.status(200).json(project);
   } catch (err) {
-    res.status(500).send(err);
+    console.error("Error in getById:", err);
+    res.status(500).json({ error: "Internal server error." });
   }
 };
 
@@ -44,7 +46,8 @@ const getByIdWithEmail = async (req, res) => {
     }
     res.status(200).json(project);
   } catch (err) {
-    res.status(500).send(err);
+    console.error("Error in getByIdWithEmail:", err);
+    res.status(500).json({ error: "Internal server error." });
   }
 };
 
@@ -58,7 +61,8 @@ const post = async (req, res) => {
     const response = await projectService.post(req.body);
     res.status(201).json(response);
   } catch (err) {
-    res.status(500).send(err);
+    console.error("Error in post:", err);
+    res.status(500).json({ error: "Internal server error." });
   }
 };
 
@@ -77,7 +81,8 @@ const put = async (req, res) => {
     }
     res.sendStatus(204);
   } catch (err) {
-    res.status(500).send(err);
+    console.error("Error in put:", err);
+    res.status(500).json({ error: "Internal server error." });
   }
 };
 
@@ -105,7 +110,8 @@ const updateCalculationId = async (req, res) => {
     );
     res.sendStatus(204);
   } catch (err) {
-    res.status(500).send(err);
+    console.error("Error in updateCalculationId:", err);
+    res.status(500).json({ error: "Internal server error." });
   }
 };
 
@@ -117,7 +123,8 @@ const updateDroId = async (req, res) => {
     await projectService.updateDroId(id, droId, req.user.id);
     res.sendStatus(204);
   } catch (err) {
-    res.status(500).send(err);
+    console.error("Error in updateDroId:", err);
+    res.status(500).json({ error: "Internal server error." });
   }
 };
 
@@ -136,7 +143,8 @@ const updateAdminNotes = async (req, res) => {
     await projectService.updateAdminNotes(id, adminNotes, req.user.id);
     res.sendStatus(204);
   } catch (err) {
-    res.status(500).send(err);
+    console.error("Error in updateAdminNotes:", err);
+    res.status(500).json({ error: "Internal server error." });
   }
 };
 
@@ -151,7 +159,8 @@ const del = async (req, res) => {
     await projectService.del(req.user.id, req.params.id);
     res.sendStatus(204);
   } catch (err) {
-    res.status(500).send(err);
+    console.error("Error in del:", err);
+    res.status(500).json({ error: "Internal server error." });
   }
 };
 
@@ -176,7 +185,8 @@ const hide = async (req, res) => {
       res.sendStatus(204);
     }
   } catch (err) {
-    res.status(500).send(err);
+    console.error("Error in hide:", err);
+    res.status(500).json({ error: "Internal server error." });
   }
 };
 
@@ -192,7 +202,8 @@ const trash = async (req, res) => {
       res.sendStatus(204);
     }
   } catch (err) {
-    res.status(500).send(err);
+    console.error("Error in trash:", err);
+    res.status(500).json({ error: "Internal server error." });
   }
 };
 
@@ -207,7 +218,8 @@ const submit = async (req, res) => {
       res.sendStatus(204);
     }
   } catch (err) {
-    res.status(500).send(err);
+    console.error("Error in submit:", err);
+    res.status(500).json({ error: "Internal server error." });
   }
 };
 
@@ -222,7 +234,71 @@ const snapshot = async (req, res) => {
       res.sendStatus(204);
     }
   } catch (err) {
-    res.status(500).send(err);
+    console.error("Error in snapshot:", err);
+    res.status(500).json({ error: "Internal server error." });
+  }
+};
+
+const verifyReplacement = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const projectId = parseInt(id, 10);
+    if (isNaN(projectId)) {
+      return res
+        .status(400)
+        .json({ valid: false, error: "Invalid project ID." });
+    }
+
+    const result = await projectService.verifyReplacement(
+      projectId,
+      req.user.id
+    );
+    if (result === 0) {
+      return res.status(200).json({ valid: true });
+    } else if (result === 1) {
+      return res.status(404).json({
+        valid: false,
+        error: "Unable to find TDM Plan ID"
+      });
+    } else if (result === 2) {
+      return res.status(409).json({
+        valid: false,
+        error: "Unable to find withdrawn submission for that project ID."
+      });
+    } else if (result === 3) {
+      return res.status(409).json({
+        valid: false,
+        error: "Previous TDM Plan already has a replacement project."
+      });
+    } else {
+      return res.status(500).json({
+        valid: false,
+        error: "Unexpected verification error."
+      });
+    }
+  } catch (err) {
+    console.error("Error in verifyReplacement:", err);
+    res.status(500).json({ error: "Internal server error." });
+  }
+};
+
+const replaceByProject = async (req, res) => {
+  try {
+    const { id, replacedByProjectId } = req.body;
+
+    const result = await projectService.replaceByProject(
+      id,
+      replacedByProjectId,
+      req.user.id
+    );
+    if (result === 1) {
+      res.sendStatus(403);
+    } else {
+      res.sendStatus(204);
+    }
+  } catch (err) {
+    console.error("Error in replaceByProject:", err);
+    res.status(500).json({ error: "Internal server error." });
   }
 };
 
@@ -237,7 +313,8 @@ const renameSnapshot = async (req, res) => {
       res.sendStatus(204);
     }
   } catch (err) {
-    res.status(500).send(err);
+    console.error("Error in renameSnapshot:", err);
+    res.status(500).json({ error: "Internal server error." });
   }
 };
 
@@ -252,7 +329,8 @@ const getAllArchivedProjects = async (req, res) => {
     res.status(200).json(archivedProjects);
     return;
   } catch (err) {
-    res.status(500).send(err);
+    console.error("Error in getAllArchivedProjects:", err);
+    res.status(500).json({ error: "Internal server error." });
   }
 };
 
@@ -274,7 +352,8 @@ const updateTotals = async (req, res) => {
     res.status(200).json(archivedProjects);
     return;
   } catch (err) {
-    res.status(500).send(err);
+    console.error("Error in updateTotals:", err);
+    res.status(500).json({ error: "Internal server error." });
   }
 };
 
@@ -284,7 +363,8 @@ const getSubmissions = async (req, res) => {
     res.status(200).json(projects);
     return;
   } catch (err) {
-    res.status(500).send(err);
+    console.error("Error in getSubmissions:", err);
+    res.status(500).json({ error: "Internal server error." });
   }
 };
 
@@ -297,7 +377,8 @@ const getSubmissionsAdmin = async (req, res) => {
     res.status(200).json(projects);
     return;
   } catch (err) {
-    res.status(500).send(err);
+    console.error("Error in getSubmissionsAdmin:", err);
+    res.status(500).json({ error: "Internal server error." });
   }
 };
 
@@ -310,7 +391,8 @@ const getSubmissionsAdminByProjectId = async (req, res) => {
     res.status(200).json(projects);
     return;
   } catch (err) {
-    res.status(500).send(err);
+    console.error("Error in getSubmissionsAdminByProjectId:", err);
+    res.status(500).json({ error: "Internal server error." });
   }
 };
 
@@ -325,7 +407,8 @@ const putSubmission = async (req, res) => {
     await projectService.putSubmission(req.user.id, req.body);
     res.sendStatus(204);
   } catch (err) {
-    res.status(500).send(err);
+    console.error("Error in putSubmission:", err);
+    res.status(500).json({ error: "Internal server error." });
   }
 };
 
@@ -338,7 +421,8 @@ const getSubmissionLogByProjectId = async (req, res) => {
     res.status(200).json(projects);
     return;
   } catch (err) {
-    res.status(500).send(err);
+    console.error("Error in getSubmissionLogByProjectId:", err);
+    res.status(500).json({ error: "Internal server error." });
   }
 };
 
@@ -356,6 +440,8 @@ module.exports = {
   updateDroId,
   updateCalculationId,
   updateAdminNotes,
+  verifyReplacement,
+  replaceByProject,
   renameSnapshot,
   getAllArchivedProjects,
   updateTotals,
