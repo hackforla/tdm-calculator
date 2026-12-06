@@ -18,6 +18,7 @@ import SnapshotProjectModal from "../Modals/ActionProjectSnapshot";
 import RenameSnapshotModal from "../Modals/ActionSnapshotRename";
 import ShareSnapshotModal from "../Modals/ActionSnapshotShare";
 import WarningSnapshotSubmit from "../Modals/WarningSnapshotSubmit";
+import SubmitProjectTypeModal from "../Modals/SubmitProjectTypeModal";
 import InfoTargetNotReached from "../Modals/InfoTargetNotReached";
 import WarningProjectDelete from "../Modals/WarningProjectDelete";
 import CopyProjectModal from "../Modals/ActionProjectCopy";
@@ -327,7 +328,9 @@ const ProjectsPage = ({ contentContainerRef }) => {
   const [copyModalOpen, setCopyModalOpen] = useState(false);
   const [snapshotModalOpen, setSnapshotModalOpen] = useState(false);
   const [submitModalOpen, setSubmitModalOpen] = useState(false);
-  const [successModelOpen, setSuccessModelOpen] = useState(false);
+  const [submitProjectTypeModalOpen, setSubmitProjectTypeModalOpen] =
+    useState(false);
+  const [successModalOpen, setSuccessModalOpen] = useState(false);
   const [targetNotReachedModalOpen, setTargetNotReachedModalOpen] =
     useState(false);
   const [renameSnapshotModalOpen, setRenameSnapshotModalOpen] = useState(false);
@@ -571,7 +574,6 @@ const ProjectsPage = ({ contentContainerRef }) => {
           name: newProjectName
         });
         await updateProjects();
-        setSelectedProject(null);
       } catch (err) {
         handleError(err);
       }
@@ -581,6 +583,7 @@ const ProjectsPage = ({ contentContainerRef }) => {
   };
 
   const handleSubmitModalOpen = project => {
+    // In the Submission Process, this is the first of three modals
     setSelectedProject(project);
     if (project.earnedPoints >= project.targetPoints) {
       setSubmitModalOpen(true);
@@ -592,16 +595,30 @@ const ProjectsPage = ({ contentContainerRef }) => {
   const handleSubmitModalClose = async action => {
     isSubmittingSnapshot.current = false;
     if (action === "ok") {
-      await updateProjects();
-      setSuccessModelOpen(true);
+      // Proceed to the second modal.
+      // selectedProject should still be set.
+      setSubmitProjectTypeModalOpen(true);
+    } else {
+      setSelectedProject(null);
     }
     setSubmitModalOpen(false);
-    setSelectedProject(null);
+  };
+
+  const handleSubmitProjectTypeModalClose = async action => {
+    if (action === "ok") {
+      // Proceed to the third modal, which just confirms the submission.
+      // selectedProject should still be set
+      setSuccessModalOpen(true);
+      await updateProjects();
+    } else {
+      setSelectedProject(null);
+    }
+    setSubmitProjectTypeModalOpen(false);
   };
 
   const handleSuccessModalClose = () => {
     isSubmittingSnapshot.current = false;
-    setSuccessModelOpen(false);
+    setSuccessModalOpen(false);
     setSelectedProject(null);
   };
 
@@ -1189,14 +1206,19 @@ const ProjectsPage = ({ contentContainerRef }) => {
                 onClose={handleSubmitModalClose}
                 project={selectedProject}
               />
-              <InfoTargetNotReached
-                mounted={targetNotReachedModalOpen}
-                onClose={() => setTargetNotReachedModalOpen(false)}
+              <SubmitProjectTypeModal
+                mounted={submitProjectTypeModalOpen}
+                onClose={handleSubmitProjectTypeModalClose}
                 project={selectedProject}
               />
               <InfoSnapshotSubmit
-                mounted={successModelOpen}
+                mounted={successModalOpen}
                 onClose={handleSuccessModalClose}
+                project={selectedProject}
+              />
+              <InfoTargetNotReached
+                mounted={targetNotReachedModalOpen}
+                onClose={() => setTargetNotReachedModalOpen(false)}
                 project={selectedProject}
               />
             </>
