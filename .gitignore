@@ -5,6 +5,8 @@
 
 # vscode
 .devcontainer
+# vscode MSSQL Extension queries files on dev local host
+dev.queries
 
 # claude
 .claude
