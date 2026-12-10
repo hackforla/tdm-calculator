@@ -139,6 +139,10 @@ const App = () => {
           />
           <Route
             path="/admin"
+            element={<Navigate to="/programguidelines" replace />}
+          />
+          <Route
+            path="/programguidelines"
             element={
               <RequireAuth roles={["isAdmin"]}>
                 <Admin />
