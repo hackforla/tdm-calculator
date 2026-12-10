@@ -29,9 +29,7 @@ import ConfirmEmail from "./components/Authorization/ConfirmEmail";
 import Login from "./components/Authorization/Login";
 import Unauthorized from "./components/Authorization/Unauthorized";
 import Admin from "./components/Admin/Admin";
-import Roles from "./components/Roles/Roles";
-import ProjectsArchive from "./components/ArchiveDelete/ProjectsArchive";
-import RolesArchive from "./components/ArchiveDelete/RolesArchive";
+import Security from "./components/Security/Security";
 import FaqView from "./components/Faq/FaqView";
 import ResetPassword from "./components/Authorization/ResetPassword";
 import ForgotPassword from "./components/Authorization/ForgotPassword";
@@ -181,6 +179,27 @@ const App = () => {
         <Route path="/" element={<Navigate to={"/calculation/1/0"} />} />
         <Route path="/design" element={<Design />} />
         <Route path="/offline" element={<Offline />} />
+        <Route
+          path="/security/:tab?"
+          element={
+            <RequireAuth roles={["isSecurityAdmin"]}>
+              <Security contentContainerRef={contentContainerRef} />
+            </RequireAuth>
+          }
+        />
+        {/* Old routes, now tabs of the Security page */}
+        <Route
+          path="/roles"
+          element={<Navigate to="/security/accounts" replace />}
+        />
+        <Route
+          path="/archivedaccounts"
+          element={<Navigate to="/security/archived-accounts" replace />}
+        />
+        <Route
+          path="/archivedprojects"
+          element={<Navigate to="/security/archived-tdm-plans" replace />}
+        />
         {/* Layout Route adds plain Sidebar */}
         <Route
           element={
@@ -213,30 +232,7 @@ const App = () => {
           <Route path="/logout" element={<Logout />} />
           <Route path="/forgotpassword" element={<ForgotPassword />} />
           <Route path="/resetPassword/:token" element={<ResetPassword />} />
-          <Route
-            path="/roles"
-            element={
-              <RequireAuth roles={["isSecurityAdmin"]}>
-                <Roles contentContainerRef={contentContainerRef} />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/archivedaccounts"
-            element={
-              <RequireAuth roles={["isSecurityAdmin"]}>
-                <RolesArchive />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/archivedprojects"
-            element={
-              <RequireAuth roles={["isSecurityAdmin"]}>
-                <ProjectsArchive />
-              </RequireAuth>
-            }
-          />
+
           <Route path="/faqs" element={<FaqView />} />
           <Route path="*" element={<ErrorPage />} />
         </Route>

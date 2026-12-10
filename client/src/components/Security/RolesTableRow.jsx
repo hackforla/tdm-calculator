@@ -10,7 +10,7 @@ import { formatDate } from "helpers/util";
 import { useReplaceAriaAttribute } from "hooks/useReplaceAriaAttribute";
 
 // Local components
-import RolesContextMenu from "../ArchiveDelete/RolesContextMenu";
+import RolesContextMenu from "./RolesContextMenu";
 
 const RolesTableRow = ({
   account,
@@ -38,7 +38,7 @@ const RolesTableRow = ({
   const userFullName =
     `${account?.firstName || ""} ${account?.lastName || ""}`.trim();
 
-  const row = `row ${index + 1}`
+  const row = `row ${index + 1}`;
 
   return (
     <tr className={isHovered ? classes.hoveredRow : ""}>
