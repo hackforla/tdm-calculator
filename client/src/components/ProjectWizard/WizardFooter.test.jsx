@@ -34,10 +34,13 @@ describe("WizardFooter Navigation Buttons", () => {
 
   const defaultUserContext = { account: { id: 1, isAdmin: false } };
 
-  const renderComponent = (props = {}) => {
+  const renderComponent = (
+    props = {},
+    { userContext = defaultUserContext, calculations = {} } = {}
+  ) => {
     return render(
-      <UserContext.Provider value={defaultUserContext}>
-        <CalculationsContext.Provider value={{}}>
+      <UserContext.Provider value={userContext}>
+        <CalculationsContext.Provider value={calculations}>
           <WizardFooter {...defaultProps} {...props} />
         </CalculationsContext.Provider>
       </UserContext.Provider>
@@ -46,7 +49,7 @@ describe("WizardFooter Navigation Buttons", () => {
 
   it("renders correctly with default props", () => {
     renderComponent();
-    expect(screen.getByText("Save Project")).toBeInTheDocument();
+    expect(screen.getByText("Save TDM Plan")).toBeInTheDocument();
   });
 
   it("renders persistent numbered links for all 5 pages regardless of current page", () => {
@@ -93,5 +96,113 @@ describe("WizardFooter Navigation Buttons", () => {
     expect(
       screen.getByRole("link", { name: /go to page 5/i })
     ).toBeInTheDocument();
+  });
+
+  it("does not crash on page 5 before rules load and hides page-5 status metadata", () => {
+    renderComponent({
+      page: 5,
+      pageNumber: 5,
+      isFinalPage: true,
+      rules: [],
+      project: {}
+    });
+
+    expect(screen.queryByText(/Guidelines Version:/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Date Last Saved:/i)).not.toBeInTheDocument();
+  });
+
+  it("renders safe fallback when PROJECT_NAME rule or calculation entry is missing on page 5", () => {
+    const { rerender } = renderComponent(
+      {
+        page: 5,
+        pageNumber: 5,
+        isFinalPage: true,
+        rules: [{ code: "PROJECT_LEVEL", value: 1 }],
+        project: {}
+      },
+      { calculations: {} }
+    );
+
+    expect(screen.getByText(/Guidelines Version:/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Reference to non-existent calculation/i)
+    ).toBeInTheDocument();
+
+    rerender(
+      <UserContext.Provider value={defaultUserContext}>
+        <CalculationsContext.Provider value={{}}>
+          <WizardFooter
+            {...defaultProps}
+            page={5}
+            pageNumber={5}
+            isFinalPage={true}
+            rules={[{ code: "PROJECT_LEVEL", value: 1 }]}
+            project={{
+              id: 8,
+              loginId: 1,
+              firstName: "Jane",
+              lastName: "Doe",
+              email: "jane@example.com",
+              dateModified: "2026-11-01T12:00:00.000Z"
+            }}
+          />
+        </CalculationsContext.Provider>
+      </UserContext.Provider>
+    );
+
+    expect(screen.getByText(/Snapshot Created By:/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Reference to non-existent calculation/i)
+    ).toBeInTheDocument();
+  });
+
+  it("renders Guidelines Version and snapshot metadata for a loaded saved snapshot on page 5", () => {
+    renderComponent(
+      {
+        page: 5,
+        pageNumber: 5,
+        isFinalPage: true,
+        rules: [
+          { code: "PROJECT_NAME", value: "Test Snapshot", calculationId: 1 },
+          { code: "PROJECT_LEVEL", value: 1 }
+        ],
+        project: {
+          id: 8,
+          loginId: 1,
+          firstName: "Jane",
+          lastName: "Doe",
+          email: "jane@example.com",
+          dateModified: "2026-11-01T12:00:00.000Z",
+          dateSnapshotted: "2026-11-01T12:00:00.000Z",
+          shareCount: 1
+        }
+      },
+      { calculations: { 1: { id: 1, version: "Beta" } } }
+    );
+
+    expect(screen.getByText(/Snapshot Created By:/i)).toBeInTheDocument();
+    expect(screen.getByText(/Version Beta/i)).toBeInTheDocument();
+    expect(screen.getByText(/Shared Snapshot/i)).toBeInTheDocument();
+    expect(screen.getByText(/Date Last Saved:/i)).toBeInTheDocument();
+  });
+
+  it("renders Draft and Unsaved footer metadata for a loaded unsaved draft on page 5", () => {
+    renderComponent(
+      {
+        page: 5,
+        pageNumber: 5,
+        isFinalPage: true,
+        rules: [
+          { code: "PROJECT_NAME", value: "Unsaved Draft", calculationId: 1 },
+          { code: "PROJECT_LEVEL", value: 1 }
+        ],
+        project: {}
+      },
+      { calculations: { 1: { id: 1, version: "Beta" } } }
+    );
+
+    expect(screen.getByText(/Version Beta/i)).toBeInTheDocument();
+    expect(screen.getByText(/Draft/i)).toBeInTheDocument();
+    expect(screen.getByText(/Unsaved/i)).toBeInTheDocument();
   });
 });

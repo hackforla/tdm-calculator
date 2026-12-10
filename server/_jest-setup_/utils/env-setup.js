@@ -15,6 +15,7 @@ process.env.SENDGRID_API_KEY = "SG.testAPIkey";
 process.env.EMAIL_SENDER = "tdm+sendgrid@test.org";
 process.env.EMAIL_PUBLIC_COMMENT_LA_CITY =
   "tdm+devpubliccommentplanning@test.org";
+process.env.EMAIL_RECEIVER = "tdm-dev+tdmnotification@hackforla.org";
 process.env.EMAIL_PUBLIC_COMMENT_WEB_TEAM = "tdm+devpubliccomment@test.org";
 process.env.DRO_CENTRAL_EMAIL = "dro1@example.com";
 process.env.DRO_VALLEY_EMAIL = "dro2@example.com";

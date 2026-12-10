@@ -5,7 +5,8 @@ const bcrypt = require("bcrypt");
 const {
   sendVerifyUpdateConfirmation,
   sendRegistrationConfirmation,
-  sendResetPasswordConfirmation
+  sendResetPasswordConfirmation,
+  sendPermissionUpgradeNotification
 } = require("./email.service");
 const allowedAdminDomains = process.env.ALLOWED_ADMIN_EMAIL_DOMAINS.split(",");
 
@@ -560,8 +561,26 @@ const addLastLoginDate = async loginId => {
   }
 };
 
-const updateRoles = async model => {
+const updateRoles = async (model, updatedBy) => {
   try {
+    const user = await selectById(model.id);
+    if (!user) {
+      return {
+        isSuccess: false,
+        code: "ROLES_UPDATE_ACCOUNT_NOT_FOUND",
+        message: `User with id ${model.id} does not exist.`
+      };
+    }
+
+    const roleLabels = {
+      isAdmin: "Admin",
+      isSecurityAdmin: "Security Admin",
+      isDro: "Development Review Office"
+    };
+    const upgradedRoles = Object.entries(roleLabels)
+      .filter(([role]) => model[role] && !user[role])
+      .map(([, label]) => label);
+
     await poolConnect;
     const request = pool.request();
     request.input("id", mssql.Int, model.id);
@@ -570,16 +589,32 @@ const updateRoles = async model => {
     request.input("isDro", mssql.Bit, model.isDro);
     await request.execute("Login_UpdateRoles");
 
+    // The roles are already saved at this point, so a failed notification
+    // must not turn the response into a failure. Log it and flag it so the
+    // Roles page can tell the security admin to notify LADOT another way.
+    let notificationFailed = false;
+    if (upgradedRoles.length > 0) {
+      try {
+        await sendPermissionUpgradeNotification(user, upgradedRoles, updatedBy);
+      } catch (err) {
+        notificationFailed = true;
+        console.error(
+          `Roles updated for account ${model.id}, but the permission upgrade notification failed to send: ${err.message}`
+        );
+      }
+    }
+
     return {
       isSuccess: true,
       code: "ROLES_UPDATE_SUCCESS",
-      message: "Roles Updates."
+      message: "Roles Updates.",
+      notificationFailed
     };
   } catch (err) {
     return {
       isSuccess: false,
       code: "ROLES_UPDATE_FAILED",
-      message: `Password reset failed. ${err.message}`
+      message: `Role update failed. ${err.message}`
     };
   }
 };

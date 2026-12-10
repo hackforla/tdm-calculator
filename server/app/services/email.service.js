@@ -5,6 +5,7 @@ const mssql = require("mssql");
 const clientUrl = process.env.CLIENT_URL;
 const laCityEmail = process.env.EMAIL_PUBLIC_COMMENT_LA_CITY;
 const webTeamEmail = process.env.EMAIL_PUBLIC_COMMENT_WEB_TEAM;
+const notificationReceiverEmail = process.env.EMAIL_RECEIVER;
 const droCentralEmail = process.env.DRO_CENTRAL_EMAIL;
 const droValleyEmail = process.env.DRO_VALLEY_EMAIL;
 const droWestsideEmail = process.env.DRO_WESTSIDE_EMAIL;
@@ -25,6 +26,19 @@ const formatDates = date => {
     })
     .replace(",", "");
 };
+
+const escapeHtml = value =>
+  String(value).replace(
+    /[&<>"']/g,
+    character =>
+      ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+      })[character]
+  );
 
 const sendVerifyUpdateConfirmation = async (email, token) => {
   const msg = {
@@ -67,6 +81,40 @@ const sendResetPasswordConfirmation = async (email, token) => {
               <p>TDM Calculator Team</p>`
   };
   return smtpService.send(msg);
+};
+
+const sendPermissionUpgradeNotification = async (
+  account,
+  upgradedRoles,
+  updatedBy
+) => {
+  const accountName =
+    `${account.firstName || ""} ${account.lastName || ""}`.trim();
+  const roles = upgradedRoles.join(", ");
+  const updatedByEmail =
+    (updatedBy && updatedBy.email) || "Unknown security administrator";
+  const subject = `TDM account permissions upgraded: ${account.email}`;
+  const text = [
+    "TDM Calculator account permissions were upgraded.",
+    `Account: ${accountName || "Unknown"} (${account.email})`,
+    `Permissions granted: ${roles}`,
+    `Updated by: ${updatedByEmail}`
+  ].join("\n");
+  const safeAccountName = escapeHtml(accountName || "Unknown");
+  const safeAccountEmail = escapeHtml(account.email);
+  const safeRoles = escapeHtml(roles);
+  const safeUpdatedByEmail = escapeHtml(updatedByEmail);
+  const html = `<p>TDM Calculator account permissions were upgraded.</p>
+              <p><strong>Account:</strong> ${safeAccountName} (${safeAccountEmail})</p>
+              <p><strong>Permissions granted:</strong> ${safeRoles}</p>
+              <p><strong>Updated by:</strong> ${safeUpdatedByEmail}</p>`;
+
+  return smtpService.send({
+    to: notificationReceiverEmail,
+    subject,
+    text,
+    html
+  });
 };
 
 const sendFeedback = async (loginId, feedback, projects) => {
@@ -185,6 +233,7 @@ module.exports = {
   sendVerifyUpdateConfirmation,
   sendRegistrationConfirmation,
   sendResetPasswordConfirmation,
+  sendPermissionUpgradeNotification,
   sendFeedback,
   sendSnapshotSubmissionToDRO
 };

@@ -99,6 +99,7 @@ function useAdminNotesModal(project, onAdminNoteUpdate) {
 }
 
 const useStyles = createUseStyles(theme => ({
+  actionIcon: { cursor: "pointer" },
   targetPointsNotMet: { color: theme.colorError },
   targetPointsMet: { color: theme.colorPrimary }
 }));
@@ -185,10 +186,16 @@ const SubmissionTableRow = ({
   return (
     <tr key={project.id}>
       <Td>
-        <MdEdit onClick={handleActionManageSubmissionOpen} />
+        <MdEdit
+          className={classes.actionIcon}
+          onClick={handleActionManageSubmissionOpen}
+        />
       </Td>
       <Td>
-        <MdList onClick={handleInfoSubmissionLogOpen} />
+        <MdList
+          className={classes.actionIcon}
+          onClick={handleInfoSubmissionLogOpen}
+        />
       </Td>
       <Td>{formatId(project.id)}</Td>
       <TdExpandable>
