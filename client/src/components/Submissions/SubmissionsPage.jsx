@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useContext } from "react";
 import PropTypes from "prop-types";
 import { createUseStyles, useTheme } from "react-jss";
+import isEqual from "lodash/isEqual";
+import pick from "lodash/pick";
 import UserContext from "../../contexts/UserContext";
 import CalculationsContext from "../../contexts/CalculationsContext";
 import {
@@ -49,8 +51,8 @@ const DEFAULT_FILTER_CRITERIA = {
   approvalStatusNameList: [],
   startDateCoO: null,
   endDateCoO: null,
-  startDateSnapshot: null,
-  endDateSnapshot: null,
+  startDateSnapshotted: null,
+  endDateSnapshotted: null,
   adminNotesList: [],
   startDateModifiedAdmin: null,
   endDateModifiedAdmin: null,
@@ -268,7 +270,11 @@ const SubmissionsPage = ({ contentContainerRef }) => {
   }, [setProjects]);
 
   const formatDatesFromCookieStrigify = sessionFilterCriteria => {
-    const newFilterCriteria = { ...sessionFilterCriteria };
+    // Start from the defaults so keys missing from older saved criteria are filled in
+    const newFilterCriteria = {
+      ...DEFAULT_FILTER_CRITERIA,
+      ...sessionFilterCriteria
+    };
     const dateProperties = [
       "startDateSubmitted",
       "endDateSubmitted",
@@ -286,8 +292,9 @@ const SubmissionsPage = ({ contentContainerRef }) => {
       "endDateModifiedAdmin"
     ];
     dateProperties.forEach(dateProp => {
-      if (sessionFilterCriteria[dateProp] !== null) {
-        newFilterCriteria[dateProp] = new Date(sessionFilterCriteria[dateProp]);
+      // != null skips both null and undefined, so missing keys don't become Invalid Date
+      if (newFilterCriteria[dateProp] != null) {
+        newFilterCriteria[dateProp] = new Date(newFilterCriteria[dateProp]);
       }
     });
     return newFilterCriteria;
@@ -371,10 +378,7 @@ const SubmissionsPage = ({ contentContainerRef }) => {
   };
 
   const handleFilterTextChange = text => {
-    setFilterCriteria(crit => {
-      return { ...crit, filterText: text };
-    });
-    setCurrentPage(1);
+    setFilter({ ...filterCriteria, filterText: text });
   };
 
   const fullTextHeaders = ["name", "projectName", "address", "alternative"];
@@ -384,6 +388,7 @@ const SubmissionsPage = ({ contentContainerRef }) => {
 
   const resetFiltersSort = () => {
     setFilter(DEFAULT_FILTER_CRITERIA);
+    setSessionSortCriteria(DEFAULT_SORT_CRITERIA);
     setSortCriteria(DEFAULT_SORT_CRITERIA);
   };
 
@@ -531,6 +536,20 @@ const SubmissionsPage = ({ contentContainerRef }) => {
 
   document.body.style.overflowX = "hidden"; // prevent page level scrolling, because the table is scrollable
 
+  const isFilterSortUnchanged = () => {
+    //  function to evaluate if the current filter and sort criteria are unchanged from the default values.
+    // Only compare the default keys, so stale keys left in sessionStorage by
+    // older versions don't count as changes. isEqual compares Dates by value.
+    const currentFilters = pick(
+      filterCriteria,
+      Object.keys(DEFAULT_FILTER_CRITERIA)
+    );
+    return (
+      isEqual(currentFilters, DEFAULT_FILTER_CRITERIA) &&
+      isEqual(sortCriteria, DEFAULT_SORT_CRITERIA)
+    );
+  };
+
   return (
     <ContentContainerNoSidebar contentContainerRef={contentContainerRef}>
       <h1 className={classes.pageTitle}>Submissions</h1>
@@ -602,6 +621,7 @@ const SubmissionsPage = ({ contentContainerRef }) => {
                 onClick={resetFiltersSort}
                 isDisplayed={true}
                 variant="tertiary"
+                disabled={isFilterSortUnchanged()}
               >
                 RESET SEARCH / FILTER / SORT
               </Button>
