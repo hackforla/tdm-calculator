@@ -1,5 +1,7 @@
 import React, { useState, useContext, useEffect, useRef } from "react";
 import PropTypes from "prop-types";
+import isEqual from "lodash/isEqual";
+import pick from "lodash/pick";
 import { formatId } from "../../helpers/util";
 import { useLocation, useNavigate } from "react-router-dom";
 import { createUseStyles, useTheme } from "react-jss";
@@ -413,6 +415,20 @@ const ProjectsPage = ({ contentContainerRef }) => {
     if (currentPage > newHighestPage) {
       setCurrentPage(1);
     }
+  };
+
+  const isFilterSortUnchanged = () => {
+    //  function to evaluate if the current filter and sort criteria are unchanged from the default values for the current tab.
+    // Only compare the default keys, so stale keys restored from sessionStorage
+    // don't count as a change. isEqual compares Dates by value and arrays deeply.
+    const currentFilters = pick(
+      filterCriteria,
+      Object.keys(DEFAULT_FILTER_CRITERIA)
+    );
+    return (
+      isEqual(currentFilters, DEFAULT_FILTER_CRITERIA) &&
+      isEqual(sortCriteria, DEFAULT_SORT_CRITERIA)
+    );
   };
 
   const getCheckedProjects = checkedProjectIds.map(id =>
@@ -1035,6 +1051,7 @@ const ProjectsPage = ({ contentContainerRef }) => {
                 onClick={resetFiltersSort}
                 isDisplayed={true}
                 variant="tertiary"
+                disabled={isFilterSortUnchanged()}
               >
                 RESET SEARCH / FILTER / SORT
               </Button>
