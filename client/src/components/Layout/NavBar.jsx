@@ -140,7 +140,7 @@ const NavBar = ({ navbarOpen, setNavbarOpen }) => {
         <li className={classes.linkBlock}>
           <NavLink
             className={classes.link}
-            to="/roles"
+            to="/security"
             onClick={handleHamburgerMenuClick}
             onFocus={() => setNavbarOpen(true)}
           >

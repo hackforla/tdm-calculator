@@ -1,13 +1,9 @@
 import React, { useState, useEffect, useContext } from "react";
-import PropTypes from "prop-types";
-import { Navigate, Link as NavLink } from "react-router-dom";
 import { createUseStyles, useTheme } from "react-jss";
 import * as accountService from "../../services/account.service";
 import { useToast } from "../../contexts/Toast";
 import UserContext from "../../contexts/UserContext";
-import ContentContainerWithTables from "../Layout/ContentContainerWithTables";
 import RolesTableRow from "./RolesTableRow";
-import Link from "../Link/Link";
 import TableSearchField from "../UI/TableSearchField";
 
 const useStyles = createUseStyles(theme => ({
@@ -15,10 +11,9 @@ const useStyles = createUseStyles(theme => ({
     display: "flex",
     flexDirection: "column",
     justifyContent: "flex-start",
-    alignItems: "center"
-  },
-  pageTitle: {
-    marginTop: 0
+    alignItems: "center",
+    margin: "auto",
+    width: "100%"
   },
   pageSubtitle: {
     marginTop: "0.5em",
@@ -103,48 +98,17 @@ const useStyles = createUseStyles(theme => ({
   }
 }));
 
-const Roles = ({ contentContainerRef }) => {
+// Rendered as the "Roles" tab of the Security page
+const Roles = () => {
   const theme = useTheme();
   const [accounts, setAccounts] = useState([]);
   const [searchString, setSearchString] = useState("");
   const [filteredAccounts, setFilteredAccounts] = useState([]);
-  const [redirectPath, setRedirectPath] = useState("");
   const [hoveredRow, setHoveredRow] = useState(null);
   const classes = useStyles(theme);
   const toast = useToast();
   const userContext = useContext(UserContext);
   const loggedInUserId = userContext.account?.id;
-
-  const handleCleanupInactive = async () => {
-    try {
-      const response = await accountService.cleanupInactiveAccounts();
-      if (response.status === 200 && response.data.isSuccess) {
-        const deletedCount = response.data.deletedCount;
-        toast.add(
-          `Cleanup completed! Removed ${deletedCount} inactive accounts.`
-        );
-
-        // Refresh accounts list
-        const searchResponse = await accountService.search();
-        if (searchResponse.status === 200) {
-          setAccounts(
-            searchResponse.data.map(account => {
-              return {
-                ...account,
-                name: `${account.lastName}, ${account.firstName}`
-              };
-            })
-          );
-          setFilteredAccounts(searchResponse.data);
-        }
-      } else {
-        toast.add("Cleanup failed to complete successfully.");
-      }
-    } catch (cleanupErr) {
-      console.error("Cleanup of inactive accounts failed", cleanupErr);
-      toast.add("An error occurred during inactive account cleanup.");
-    }
-  };
 
   useEffect(() => {
     const getAccounts = async () => {
@@ -246,12 +210,7 @@ const Roles = ({ contentContainerRef }) => {
   };
 
   return (
-    <ContentContainerWithTables contentContainerRef={contentContainerRef}>
-      {redirectPath ? <Navigate to="{redirectPath}" /> : null}
-      <h1 className={classes.pageTitle}>Security Roles</h1>
-      <div className={classes.pageSubtitle}>
-        Grant or Revoke Admin Permissions
-      </div>
+    <div className={classes.main}>
       <div
         style={{
           display: "flex",
@@ -271,27 +230,6 @@ const Roles = ({ contentContainerRef }) => {
           width="20rem"
           dataTestId="searchString"
         />
-      </div>
-      <div
-        className={classes.archiveTitle}
-        style={{
-          display: "flex",
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: "1.5rem"
-        }}
-      >
-        <NavLink to="/archivedaccounts" className={classes.link}>
-          View Archived Accounts
-        </NavLink>
-        <span style={{ color: "#808589" }}>|</span>
-        <Link
-          onClick={handleCleanupInactive}
-          ariaLabel="Cleanup inactive accounts"
-        >
-          Cleanup Inactive Accounts
-        </Link>
       </div>
 
       <div className={classes.tableContainer}>
@@ -378,12 +316,8 @@ const Roles = ({ contentContainerRef }) => {
           </tbody>
         </table>
       </div>
-    </ContentContainerWithTables>
+    </div>
   );
-};
-
-Roles.propTypes = {
-  contentContainerRef: PropTypes.object
 };
 
 export default Roles;

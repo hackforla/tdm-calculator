@@ -1,6 +1,4 @@
 import React, { useState, useEffect, useContext } from "react";
-import PropTypes from "prop-types";
-import { Link } from "react-router-dom";
 import { createUseStyles, useTheme } from "react-jss";
 import Popup from "reactjs-popup";
 import * as accountService from "../../services/account.service";
@@ -9,7 +7,6 @@ import RolesUnarchiveContextMenu from "./RolesUnarchiveContextMenu";
 import RolesDeleteContextMenu from "./RolesDeleteContextMenu";
 import UserContext from "../../contexts/UserContext";
 import { MdMoreVert } from "react-icons/md";
-import ContentContainerWithTables from "components/Layout/ContentContainerWithTables";
 import TableSearchField from "components/UI/TableSearchField";
 import DeleteArchivedAccountModal from "components/Modals/WarningArchivedAccountDelete";
 import { formatDate } from "../../helpers/util";
@@ -20,10 +17,8 @@ const useStyles = createUseStyles(theme => ({
     flexDirection: "column",
     justifyContent: "flex-start",
     alignItems: "center",
-    margin: "auto"
-  },
-  pageTitle: {
-    margin: 0
+    margin: "auto",
+    width: "100%"
   },
   pageSubtitle: {
     marginTop: "1em",
@@ -66,9 +61,6 @@ const useStyles = createUseStyles(theme => ({
       background: theme.colorDeselect
     }
   },
-  link: {
-    textDecoration: "underline"
-  },
   optionsButton: {
     border: "none",
     backgroundColor: "transparent",
@@ -90,8 +82,7 @@ const useStyles = createUseStyles(theme => ({
     backgroundColor: "#B2C0D3"
   },
   searchBarWrapper: {
-    alignSelf: "center",
-    margin: "1em 0 0 0"
+    alignSelf: "center"
   },
   popover: {
     display: "flex",
@@ -104,7 +95,8 @@ const useStyles = createUseStyles(theme => ({
   }
 }));
 
-const RolesArchive = ({ contentContainerRef }) => {
+// Rendered as the "Archived Accounts" tab of the Security page
+const RolesArchive = () => {
   const [searchString, setSearchString] = useState("");
   const [archivedAccounts, setArchivedAccounts] = useState([]);
   const [filteredAccounts, setFilteredAccounts] = useState([]);
@@ -194,24 +186,15 @@ const RolesArchive = ({ contentContainerRef }) => {
   };
 
   return (
-    <ContentContainerWithTables contentContainerRef={contentContainerRef}>
-      <div className={classes.main}>
-        <h1 className={classes.pageTitle}>Archived Accounts</h1>
-        <div className={classes.pageSubtitle}>
-          Archived accounts don’t have access to TDM Plan data. If a user with
-          an archived account needs to access this info, you can restore their
-          account.
-        </div>
-        <div className={classes.pageSubtitle}>
-          <Link to="/roles" className={classes.link}>
-            Return to Active Accounts
-          </Link>
-        </div>
-        <div className={classes.pageSubtitle}>
-          <Link to="/archivedprojects" className={classes.link}>
-            See All Archived TDM Plans
-          </Link>
-        </div>
+    <div id="archivedAccountsTab" SclassName={classes.main}>
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "row",
+          justifyContent: "center",
+          alignItems: "center"
+        }}
+      >
         <TableSearchField
           id="searchString"
           label="Search archived accounts"
@@ -225,105 +208,97 @@ const RolesArchive = ({ contentContainerRef }) => {
           className={classes.searchBarWrapper}
           dataTestId="searchString"
         />
-        <table className={classes.table}>
-          <thead className={classes.thead}>
-            <tr className={classes.td}>
-              <th className={classes.td}>Email</th>
-              <th className={classes.td}>Name</th>
-              <th className={`${classes.td} ${classes.theadLabel}`}>
-                # of TDM Plans
-              </th>
-              <th className={`${classes.td} ${classes.theadLabel}`}>
-                # of Submissions
-              </th>
-              <th className={classes.td}>Date Archived</th>
-              <th aria-label="Options" className={classes.tdCenter}></th>
-            </tr>
-          </thead>
-          <tbody className={classes.tbody}>
-            {filteredAccounts &&
-              filteredAccounts.map(account => (
-                <tr
-                  key={account.id}
-                  className={
-                    hoveredRow === account.id ? classes.hoveredRow : ""
-                  }
-                >
-                  <td className={classes.td}>{account.email}</td>
-                  <td
-                    className={classes.td}
-                  >{`${account.lastName}, ${account.firstName}`}</td>
-                  <td className={classes.tdCenter}>
-                    {account?.numberOfProjects || "0"}
-                  </td>
-                  <td className={classes.tdCenter}>
-                    {account?.numberOfSubmissions || "0"}
-                  </td>
-                  <td className={classes.td}>
-                    {formatDate(account.archivedAt)}
-                  </td>
-                  <td className={classes.tdCenter}>
-                    <Popup
-                      className={classes.popover}
-                      trigger={
-                        <button
-                          className={`${classes.optionsButton} ${
-                            account?.isSecurityAdmin ||
-                            account?.id === loggedInUserId
-                              ? classes.disabledOptionsButton
-                              : ""
-                          }`}
-                          disabled={
-                            account?.isSecurityAdmin ||
-                            account?.id === loggedInUserId
-                          }
-                          aria-label={`Options for ${account?.email}`}
-                        >
-                          <MdMoreVert alt={`Options for ${account?.email}`} />
-                        </button>
-                      }
-                      position="left center"
-                      offsetX={-5}
-                      on="click"
-                      closeOnDocumentClick
-                      arrow={true}
-                      onOpen={() => setHoveredRow(account?.id)}
-                      onClose={() => setHoveredRow(null)}
-                    >
+      </div>
+      <table className={classes.table}>
+        <thead className={classes.thead}>
+          <tr className={classes.td}>
+            <th className={classes.td}>Email</th>
+            <th className={classes.td}>Name</th>
+            <th className={`${classes.td} ${classes.theadLabel}`}>
+              # of TDM Plans
+            </th>
+            <th className={`${classes.td} ${classes.theadLabel}`}>
+              # of Submissions
+            </th>
+            <th className={classes.td}>Date Archived</th>
+            <th aria-label="Options" className={classes.tdCenter}></th>
+          </tr>
+        </thead>
+        <tbody className={classes.tbody}>
+          {filteredAccounts &&
+            filteredAccounts.map(account => (
+              <tr
+                key={account.id}
+                className={hoveredRow === account.id ? classes.hoveredRow : ""}
+              >
+                <td className={classes.td}>{account.email}</td>
+                <td
+                  className={classes.td}
+                >{`${account.lastName}, ${account.firstName}`}</td>
+                <td className={classes.tdCenter}>
+                  {account?.numberOfProjects || "0"}
+                </td>
+                <td className={classes.tdCenter}>
+                  {account?.numberOfSubmissions || "0"}
+                </td>
+                <td className={classes.td}>{formatDate(account.archivedAt)}</td>
+                <td className={classes.tdCenter}>
+                  <Popup
+                    className={classes.popover}
+                    trigger={
+                      <button
+                        className={`${classes.optionsButton} ${
+                          account?.isSecurityAdmin ||
+                          account?.id === loggedInUserId
+                            ? classes.disabledOptionsButton
+                            : ""
+                        }`}
+                        disabled={
+                          account?.isSecurityAdmin ||
+                          account?.id === loggedInUserId
+                        }
+                        aria-label={`Options for ${account?.email}`}
+                      >
+                        <MdMoreVert alt={`Options for ${account?.email}`} />
+                      </button>
+                    }
+                    position="left center"
+                    offsetX={-5}
+                    on="click"
+                    closeOnDocumentClick
+                    arrow={true}
+                    onOpen={() => setHoveredRow(account?.id)}
+                    onClose={() => setHoveredRow(null)}
+                  >
+                    <div className={classes.popupContent}>
+                      <RolesUnarchiveContextMenu
+                        user={account}
+                        handleUnarchiveUser={handleUnarchiveUser}
+                      />
+                    </div>
+                    {!account?.numberOfSubmissions && (
                       <div className={classes.popupContent}>
-                        <RolesUnarchiveContextMenu
+                        <RolesDeleteContextMenu
                           user={account}
-                          handleUnarchiveUser={handleUnarchiveUser}
+                          handleDeleteArchivedAccountModalOpen={() =>
+                            handleDeleteWarningModalOpen(account)
+                          }
                         />
                       </div>
-                      {!account?.numberOfSubmissions && (
-                        <div className={classes.popupContent}>
-                          <RolesDeleteContextMenu
-                            user={account}
-                            handleDeleteArchivedAccountModalOpen={() =>
-                              handleDeleteWarningModalOpen(account)
-                            }
-                          />
-                        </div>
-                      )}
-                    </Popup>
-                  </td>
-                </tr>
-              ))}
-          </tbody>
-        </table>
-      </div>
+                    )}
+                  </Popup>
+                </td>
+              </tr>
+            ))}
+        </tbody>
+      </table>
       <DeleteArchivedAccountModal
         mounted={deleteWarningModalOpen}
         onClose={handleDeleteWarningModalClose}
         user={selectedUser}
       />
-    </ContentContainerWithTables>
+    </div>
   );
-};
-
-RolesArchive.propTypes = {
-  contentContainerRef: PropTypes.object
 };
 
 export default RolesArchive;
