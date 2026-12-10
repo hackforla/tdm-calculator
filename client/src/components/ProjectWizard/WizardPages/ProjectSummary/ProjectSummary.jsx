@@ -175,7 +175,7 @@ const ProjectSummary = props => {
   return (
     <div className={clsx(classes.reviewPage, classes.projectSummary)}>
       <h1 style={{ ...theme.typography.heading1, margin: 0, padding: 0 }}>
-        TDM Calculation Summary
+        TDM Plan Calculation Summary
       </h1>
 
       {!loading ? (
