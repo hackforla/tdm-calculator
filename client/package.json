@@ -1,6 +1,6 @@
 {
   "name": "tdm-calculator-client",
-  "version": "0.2.83",
+  "version": "0.2.84",
   "private": true,
   "proxy": "http://localhost:5001",
   "type": "module",
