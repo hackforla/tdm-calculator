@@ -31,7 +31,7 @@ The city will benefit by having more time to review edge cases for building deve
 - Web Server Runtime: [Node](https://nodejs.org/en/)
 - Web API Server Library: [Express](https://expressjs.com/)
 - Client JavaScript Library: [React](https://reactjs.org/)
-- Scaffolding for Client Application: [Create React App](https://facebook.github.io/create-react-app/docs/getting-started)
+- Build Tool for Client Application: [Vite](https://vite.dev/)
 - JavaScript Unit Test Framework: [Jest](https://jestjs.io/)
 - Database Engine: [Microsoft SQL Server](http://www.sqlservertutorial.net/) / [Tutorial](http://www.sqlservertutorial.net/)
 
