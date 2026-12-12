@@ -1,56 +1,51 @@
 import React, { useState, useContext, useEffect } from "react";
 import PropTypes from "prop-types";
-import { formatId } from "../../helpers/util";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useTheme } from "react-jss";
+import { formatId } from "../../helpers/util";
+import { fetchDroOptions } from "../../helpers/FetchDroOptions";
 import UserContext from "../../contexts/UserContext";
 import CalculationsContext from "../../contexts/CalculationsContext";
-import TableSearchField from "../UI/TableSearchField";
 import ContentContainerNoSidebar from "../Layout/ContentContainerNoSidebar";
 import useErrorHandler from "../../hooks/useErrorHandler";
 import useProject from "../../hooks/useProject";
-import ProjectTableRow from "./ProjectTableRow";
-import MultiProjectToolbarMenu from "./MultiProjectToolbarMenu";
-import Button from "../Button/Button";
+import ActiveProjectsTab from "./ActiveProjectsTab";
+import DeletedProjectsTab from "./DeletedProjectsTab";
+import useProjectsPageStyles from "./projectsPageStyles";
+import { getProjectShareStatus } from "./projectHelpers";
 import {
   loadViewPreferences,
   saveViewPreferences
 } from "./projectViewPreferences";
-import { fetchDroOptions } from "helpers/FetchDroOptions";
-import useProjectsTable from "./useProjectsTable";
-import useProjectActions from "./useProjectActions";
-import ProjectsTable from "./ProjectsTable";
-import useProjectsPageStyles from "./projectsPageStyles";
-import { getProjectShareStatus } from "./projectHelpers";
-import {
-  activeColumns,
-  deletedColumns,
-  selectAllColumn
-} from "./projectColumns";
 
+// The "My TDM Plans" page. It loads the plan list and the DRO list, keeps
+// each tab's filter/sort preferences, and renders the selected tab. The plan
+// list lives here, not in the tabs, so a change made on one tab (such as
+// copying a deleted plan) shows up on the other.
 const ProjectsPage = ({ contentContainerRef }) => {
   const theme = useTheme();
   const classes = useProjectsPageStyles(theme);
   const userContext = useContext(UserContext);
+  const calculations = useContext(CalculationsContext);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { getProjects } = useProject();
+
+  const email = userContext.account ? userContext.account.email : "";
+  const isAdmin = userContext.account?.isAdmin || false;
+  const loginId = userContext.account?.id || null;
+  const handleError = useErrorHandler(email, navigate);
+  const resetProjectTab = location.state?.resetProjectTab;
+
+  const [activeTab, setActiveTab] = useState("active");
+  const [projects, setProjects] = useState([]);
+  const [droOptions, setDroOptions] = useState([]);
+  const [perPage, setPerPage] = useState(10);
   const [viewPreferences, setViewPreferences] = useState(loadViewPreferences);
 
   useEffect(() => {
     saveViewPreferences(viewPreferences);
   }, [viewPreferences]);
-
-  const email = userContext.account ? userContext.account.email : "";
-  const navigate = useNavigate();
-  const location = useLocation();
-  const resetProjectTab = location.state?.resetProjectTab;
-  const handleError = useErrorHandler(email, navigate);
-  const [projects, setProjects] = useState([]);
-  const [droOptions, setDroOptions] = useState([]);
-  const [isActiveProjectsTab, setIsActiveProjectsTab] = useState(true);
-  const activeTab = isActiveProjectsTab ? "active" : "deleted";
-  const { getProjects } = useProject();
-  const isAdmin = userContext.account?.isAdmin || false;
-  const loginId = userContext.account?.id || null;
-  const calculations = useContext(CalculationsContext);
 
   useEffect(() => {
     fetchDroOptions(setDroOptions);
@@ -64,18 +59,30 @@ const ProjectsPage = ({ contentContainerRef }) => {
     fetchProjects();
   }, [getProjects]);
 
+  useEffect(() => {
+    if (resetProjectTab) {
+      setActiveTab("active");
+    }
+  }, [location.key, resetProjectTab]);
+
+  useEffect(() => {
+    // prevent page level scrolling, because the table is scrollable
+    document.body.style.overflowX = "hidden";
+  }, []);
+
   const updateProjects = async () => {
     const projects = await getProjects();
     setProjects(projects);
   };
 
-  const updateViewPreferences = changes => {
+  const setTabPreferences = changes => {
     setViewPreferences(previous => ({
       ...previous,
       [activeTab]: { ...previous[activeTab], ...changes }
     }));
   };
 
+  // Add the derived fields that the table displays, filters and sorts by.
   const enhancedProjects = projects
     ? projects.map(project => {
         const droName =
@@ -97,175 +104,55 @@ const ProjectsPage = ({ contentContainerRef }) => {
       })
     : [];
 
-  const tabProjects = isActiveProjectsTab
-    ? enhancedProjects.filter(p => !p.dateTrashed)
-    : enhancedProjects.filter(p => p.dateTrashed);
+  const isActiveProjectsTab = activeTab === "active";
 
-  const table = useProjectsTable({
+  const tabProps = {
     projects,
-    tabProjects,
-    preferences: viewPreferences[activeTab],
-    setPreferences: updateViewPreferences,
-    calculations
-  });
-  const {
-    filterCriteria,
-    handleFilterTextChange,
-    resetFiltersSort,
-    isFilterSortUnchanged,
-    setCurrentPage,
-    checkedProjectIds,
-    checkedProjectsStatusData,
-    handleCheckboxChange,
-    handleHeaderCheckbox,
-    selectAllChecked,
-    clearSelection
-  } = table;
-
-  const {
-    rowActions,
-    handleHide,
-    handleCsvModalOpen,
-    handleDeleteModalOpen,
-    modals
-  } = useProjectActions({
-    projects,
+    tabProjects: isActiveProjectsTab
+      ? enhancedProjects.filter(p => !p.dateTrashed)
+      : enhancedProjects.filter(p => p.dateTrashed),
     updateProjects,
     handleError,
-    loginId,
-    table,
-    trashMode: isActiveProjectsTab ? "trash" : "restore"
-  });
-
-  useEffect(() => {
-    if (resetProjectTab) {
-      setIsActiveProjectsTab(true);
-    }
-  }, [location.key, resetProjectTab]);
-
-  useEffect(() => {
-    setCurrentPage(1);
-    clearSelection();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isActiveProjectsTab]);
-
-  const columnsFor = isActiveProjectsTab ? activeColumns : deletedColumns;
-  const headerData = columnsFor({
+    droOptions,
+    calculations,
     isAdmin,
-    selectAllHeader: selectAllColumn(selectAllChecked, handleHeaderCheckbox)
-  });
+    loginId,
+    preferences: viewPreferences[activeTab],
+    setPreferences: setTabPreferences,
+    perPage,
+    setPerPage
+  };
 
-  document.body.style.overflowX = "hidden"; // prevent page level scrolling, because the table is scrollable
+  const tabClassName = isActive =>
+    `${classes.pageTab} ${
+      isActive ? classes.activePageTab : classes.inactivePageTab
+    }`;
 
   return (
     <ContentContainerNoSidebar contentContainerRef={contentContainerRef}>
       <h1 className={classes.pageTitle}>My TDM Plans</h1>
       <div className={classes.pageTabsDiv}>
         <span
-          className={`${classes.pageTab}
-                ${
-                  isActiveProjectsTab
-                    ? classes.activePageTab
-                    : classes.inactivePageTab
-                }
-              `}
-          onClick={() => setIsActiveProjectsTab(true)}
+          className={tabClassName(isActiveProjectsTab)}
+          onClick={() => setActiveTab("active")}
         >
           TDM Plans
         </span>
         <span
-          className={`${classes.pageTab}
-                ${
-                  isActiveProjectsTab
-                    ? classes.inactivePageTab
-                    : classes.activePageTab
-                }
-              `}
-          onClick={() => setIsActiveProjectsTab(false)}
+          className={tabClassName(!isActiveProjectsTab)}
+          onClick={() => setActiveTab("deleted")}
         >
           Deleted TDM Plans
         </span>
       </div>
       <div className={classes.tabBody}>
-        <div className={classes.tabContent}>
-          <div className={classes.toolbarRow}>
-            <div className={classes.toolbarMenu}>
-              <MultiProjectToolbarMenu
-                handleHideBoxes={handleHide}
-                handleCsvModalOpen={handleCsvModalOpen}
-                handleDeleteModalOpen={handleDeleteModalOpen}
-                checkedProjectIds={checkedProjectIds}
-                criteria={filterCriteria}
-                checkedProjectsStatusData={checkedProjectsStatusData}
-                isActiveProjectsTab={isActiveProjectsTab}
-              />
-            </div>
-
-            <TableSearchField
-              id="filterText"
-              label="Search TDM Plans"
-              placeholder="Search by TDM Plan Name, Development Project Name, Address, Alt No., Description"
-              value={filterCriteria.filterText}
-              onChange={e => handleFilterTextChange(e.target.value)}
-              width="40rem"
-              minWidth="20rem"
-              className={classes.searchBarWrapper}
-            />
-            <div>
-              <Button
-                onClick={resetFiltersSort}
-                isDisplayed={true}
-                variant="tertiary"
-                disabled={isFilterSortUnchanged}
-              >
-                RESET SEARCH / FILTER / SORT
-              </Button>
-              {!isActiveProjectsTab && (
-                <Button
-                  onClick={() => handleDeleteModalOpen()}
-                  isDisplayed={true}
-                  variant="primary"
-                  disabled={!checkedProjectsStatusData.dateTrashed}
-                >
-                  Restore
-                </Button>
-              )}
-            </div>
-          </div>
-
-          <ProjectsTable
-            columns={headerData}
-            tableClassName={
-              isAdmin
-                ? isActiveProjectsTab
-                  ? classes.tableAdmin
-                  : classes.tableAdminDeleted
-                : isActiveProjectsTab
-                  ? classes.table
-                  : classes.tableDeleted
-            }
-            table={table}
-            tabProjects={tabProjects}
-            allProjectsCount={projects.length}
-            droOptions={droOptions}
-            calculations={calculations}
-            renderRow={(project, idx) => (
-              <ProjectTableRow
-                idx={idx}
-                key={project.id}
-                project={project}
-                {...rowActions}
-                handleCheckboxChange={handleCheckboxChange}
-                checkedProjectIds={checkedProjectIds}
-                isAdmin={isAdmin}
-                droOptions={droOptions}
-                isActiveProjectsTab={isActiveProjectsTab}
-              />
-            )}
-          />
-
-          {modals}
-        </div>
+        {/* Each tab has its own key, so switching tabs remounts it and resets
+            its page, checked rows and open dialogs. */}
+        {isActiveProjectsTab ? (
+          <ActiveProjectsTab key="active" {...tabProps} />
+        ) : (
+          <DeletedProjectsTab key="deleted" {...tabProps} />
+        )}
       </div>
     </ContentContainerNoSidebar>
   );

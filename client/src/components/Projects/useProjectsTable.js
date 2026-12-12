@@ -19,17 +19,20 @@ import {
 // preferences:    this tab's { filters, sort }, persisted by the caller
 // setPreferences: merges changes into this tab's preferences
 // calculations:   guidelines versions, for filtering/sorting by version
+// perPage, setPerPage: rows per page, owned by the caller so it survives a
+//                 tab switch
 const useProjectsTable = ({
   projects,
   tabProjects,
   preferences,
   setPreferences,
-  calculations
+  calculations,
+  perPage,
+  setPerPage
 }) => {
   const [checkedProjectIds, setCheckedProjectIds] = useState([]);
   const [selectAllChecked, setSelectAllChecked] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
-  const [perPage, setPerPage] = useState(10);
 
   const filterCriteria = restoreFilterDates(preferences.filters);
   const sortCriteria = preferences.sort;
