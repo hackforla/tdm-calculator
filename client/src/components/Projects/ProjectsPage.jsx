@@ -1,7 +1,5 @@
 import React, { useState, useContext, useEffect, useRef } from "react";
 import PropTypes from "prop-types";
-import isEqual from "lodash/isEqual";
-import pick from "lodash/pick";
 import { formatId } from "../../helpers/util";
 import { useLocation, useNavigate } from "react-router-dom";
 import { createUseStyles, useTheme } from "react-jss";
@@ -31,9 +29,13 @@ import UniversalSelect from "../UI/UniversalSelect";
 import ProjectTableColumnHeader from "../UI/ColumnHeaderPopups/ProjectTableColumnHeader";
 import Button from "../Button/Button";
 import {
-  PROJECT_VIEW_PREFERENCES_STORAGE_TAG,
-  TAB_FILTER_CRITERIA_STORAGE_TAG
-} from "../../helpers/Constants";
+  DEFAULT_FILTER_CRITERIA,
+  DEFAULT_SORT_CRITERIA,
+  isFilterSortUnchanged,
+  loadViewPreferences,
+  restoreFilterDates,
+  saveViewPreferences
+} from "./projectViewPreferences";
 import InfoSnapshotSubmit from "components/Modals/InfoSnapshotSubmitted";
 import { fetchDroOptions } from "helpers/FetchDroOptions";
 import {
@@ -42,70 +44,6 @@ import {
   getSortOrdinal
 } from "../UI/ColumnHeaderPopups/Helpers";
 import { getProjectShareStatus } from "./projectHelpers";
-
-const DEFAULT_SORT_CRITERIA = [{ field: "dateModified", direction: "desc" }];
-const DEFAULT_FILTER_CRITERIA = {
-  filterText: "",
-  type: "all",
-  sharedList: [],
-  visibility: "visible",
-  name: "",
-  address: "",
-  author: "",
-  alternative: "",
-  startDateCreated: null,
-  endDateCreated: null,
-  startDateModified: null,
-  endDateModified: null,
-  startDateTrashed: null,
-  endDateTrashed: null,
-  startDateSubmitted: null,
-  endDateSubmitted: null,
-  idFormattedList: [],
-  nameList: [],
-  projectNameList: [],
-  addressList: [],
-  alternativeList: [],
-  authorList: [],
-  droNameList: [],
-  adminNotesList: [],
-  startDateModifiedAdmin: null,
-  endDateModifiedAdmin: null,
-  calculationIdList: []
-};
-
-const loadViewPreferences = () => {
-  let savedPreferences;
-  let previousFilters;
-  try {
-    const saved = sessionStorage.getItem(PROJECT_VIEW_PREFERENCES_STORAGE_TAG);
-    if (saved) {
-      savedPreferences = JSON.parse(saved);
-    } else {
-      // Preserve the previous per-tab filters, but not the ambiguous shared sort.
-      previousFilters = JSON.parse(
-        sessionStorage.getItem(TAB_FILTER_CRITERIA_STORAGE_TAG)
-      );
-    }
-  } catch (error) {
-    console.error("Error restoring TDM plan preferences:", error);
-  }
-
-  return Object.fromEntries(
-    ["active", "deleted"].map(tab => [
-      tab,
-      {
-        filters: {
-          ...DEFAULT_FILTER_CRITERIA,
-          ...(savedPreferences?.[tab]?.filters ?? previousFilters?.[tab])
-        },
-        sort: Array.isArray(savedPreferences?.[tab]?.sort)
-          ? savedPreferences[tab].sort
-          : DEFAULT_SORT_CRITERIA
-      }
-    ])
-  );
-};
 
 const useStyles = createUseStyles(theme => ({
   pageTitle: {
@@ -289,37 +227,8 @@ const ProjectsPage = ({ contentContainerRef }) => {
   const [viewPreferences, setViewPreferences] = useState(loadViewPreferences);
 
   useEffect(() => {
-    try {
-      sessionStorage.setItem(
-        PROJECT_VIEW_PREFERENCES_STORAGE_TAG,
-        JSON.stringify(viewPreferences)
-      );
-    } catch (error) {
-      console.error("Error saving TDM plan preferences:", error);
-    }
+    saveViewPreferences(viewPreferences);
   }, [viewPreferences]);
-
-  const restoreFilterDates = storedCriteria => {
-    const newFilterCriteria = { ...DEFAULT_FILTER_CRITERIA, ...storedCriteria };
-    const dateProperties = [
-      "startDateCreated",
-      "endDateCreated",
-      "startDateModified",
-      "endDateModified",
-      "startDateTrashed",
-      "endDateTrashed",
-      "startDateSubmitted",
-      "endDateSubmitted",
-      "startDateModifiedAdmin",
-      "endDateModifiedAdmin"
-    ];
-    dateProperties.forEach(dateProp => {
-      if (newFilterCriteria[dateProp] != null) {
-        newFilterCriteria[dateProp] = new Date(newFilterCriteria[dateProp]);
-      }
-    });
-    return newFilterCriteria;
-  };
 
   const email = userContext.account ? userContext.account.email : "";
   const navigate = useNavigate();
@@ -415,20 +324,6 @@ const ProjectsPage = ({ contentContainerRef }) => {
     if (currentPage > newHighestPage) {
       setCurrentPage(1);
     }
-  };
-
-  const isFilterSortUnchanged = () => {
-    //  function to evaluate if the current filter and sort criteria are unchanged from the default values for the current tab.
-    // Only compare the default keys, so stale keys restored from sessionStorage
-    // don't count as a change. isEqual compares Dates by value and arrays deeply.
-    const currentFilters = pick(
-      filterCriteria,
-      Object.keys(DEFAULT_FILTER_CRITERIA)
-    );
-    return (
-      isEqual(currentFilters, DEFAULT_FILTER_CRITERIA) &&
-      isEqual(sortCriteria, DEFAULT_SORT_CRITERIA)
-    );
   };
 
   const getCheckedProjects = checkedProjectIds.map(id =>
@@ -1051,7 +946,7 @@ const ProjectsPage = ({ contentContainerRef }) => {
                 onClick={resetFiltersSort}
                 isDisplayed={true}
                 variant="tertiary"
-                disabled={isFilterSortUnchanged()}
+                disabled={isFilterSortUnchanged(filterCriteria, sortCriteria)}
               >
                 RESET SEARCH / FILTER / SORT
               </Button>
