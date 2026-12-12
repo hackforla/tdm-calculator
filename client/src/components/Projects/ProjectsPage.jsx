@@ -10,7 +10,6 @@ import TableSearchField from "../UI/TableSearchField";
 import ContentContainerNoSidebar from "../Layout/ContentContainerNoSidebar";
 import useErrorHandler from "../../hooks/useErrorHandler";
 import useProject from "../../hooks/useProject";
-import useCheckedProjectsStatusData from "../../hooks/useCheckedProjectsStatusData";
 import * as projectService from "../../services/project.service";
 import * as projectShareService from "../../services/projectShare.service";
 import * as projectResultService from "../../services/projectResult.service";
@@ -29,23 +28,15 @@ import UniversalSelect from "../UI/UniversalSelect";
 import ProjectTableColumnHeader from "../UI/ColumnHeaderPopups/ProjectTableColumnHeader";
 import Button from "../Button/Button";
 import {
-  DEFAULT_FILTER_CRITERIA,
-  DEFAULT_SORT_CRITERIA,
-  isFilterSortUnchanged,
   loadViewPreferences,
-  restoreFilterDates,
   saveViewPreferences
 } from "./projectViewPreferences";
 import InfoSnapshotSubmit from "components/Modals/InfoSnapshotSubmitted";
 import { fetchDroOptions } from "helpers/FetchDroOptions";
-import {
-  ascCompareBy,
-  filter as filterProjects,
-  getSortOrdinal
-} from "../UI/ColumnHeaderPopups/Helpers";
+import { getSortOrdinal } from "../UI/ColumnHeaderPopups/Helpers";
+import useProjectsTable from "./useProjectsTable";
 import { getProjectShareStatus } from "./projectHelpers";
 import {
-  FULL_TEXT_HEADERS,
   activeColumns,
   deletedColumns,
   selectAllColumn
@@ -257,17 +248,10 @@ const ProjectsPage = ({ contentContainerRef }) => {
   // When a modal is activated from the kebab menu, selectedProject is set to the project associated with the row.
   // Otherwise, selectedProject should be null, so the operation will
   const [selectedProject, setSelectedProject] = useState(null);
-  const [checkedProjectIds, setCheckedProjectIds] = useState([]);
-  const [selectAllChecked, setSelectAllChecked] = useState(false);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [perPage, setPerPage] = useState(10);
   const [droOptions, setDroOptions] = useState([]);
   const [isActiveProjectsTab, setIsActiveProjectsTab] = useState(true);
   const activeTab = isActiveProjectsTab ? "active" : "deleted";
-  const filterCriteria = restoreFilterDates(viewPreferences[activeTab].filters);
-  const sortCriteria = viewPreferences[activeTab].sort;
   const { getProjects } = useProject();
-  const projectsPerPage = perPage;
   const isAdmin = userContext.account?.isAdmin || false;
   const loginId = userContext.account?.id || null;
   const isSubmittingSnapshot = useRef(false);
@@ -284,11 +268,6 @@ const ProjectsPage = ({ contentContainerRef }) => {
     };
     fetchProjects();
   }, [getProjects]);
-
-  const checkedProjectsStatusData = useCheckedProjectsStatusData(
-    checkedProjectIds,
-    projects
-  );
 
   const enhancedProjects = projects
     ? projects.map(project => {
@@ -315,6 +294,38 @@ const ProjectsPage = ({ contentContainerRef }) => {
     ? enhancedProjects.filter(p => !p.dateTrashed)
     : enhancedProjects.filter(p => p.dateTrashed);
 
+  const {
+    filterCriteria,
+    sortCriteria,
+    filter,
+    setFilter,
+    setSort,
+    handleFilterTextChange,
+    resetFiltersSort,
+    isFilterSortUnchanged,
+    sortedProjects,
+    currentProjects,
+    setCurrentPage,
+    currentPage,
+    perPage,
+    paginate,
+    handlePerPageChange,
+    checkedProjectIds,
+    setCheckedProjectIds,
+    checkedProjects: getCheckedProjects,
+    checkedProjectsStatusData,
+    selectAllChecked,
+    setSelectAllChecked,
+    handleCheckboxChange,
+    handleHeaderCheckbox
+  } = useProjectsTable({
+    projects,
+    tabProjects,
+    preferences: viewPreferences[activeTab],
+    setPreferences: changes => updateViewPreferences(changes),
+    calculations
+  });
+
   const perPageOptions = [
     { value: projects.length.toString(), label: "All" },
     { value: "100", label: "100" },
@@ -323,19 +334,6 @@ const ProjectsPage = ({ contentContainerRef }) => {
     { value: "10", label: "10" }
   ];
 
-  const handlePerPageChange = newPerPage => {
-    setPerPage(newPerPage);
-    const newHighestPage = Math.ceil(sortedProjects.length / newPerPage);
-
-    if (currentPage > newHighestPage) {
-      setCurrentPage(1);
-    }
-  };
-
-  const getCheckedProjects = checkedProjectIds.map(id =>
-    projects.find(p => p.id === id)
-  );
-
   const selectedProjectName = (() => {
     if (!selectedProject || !selectedProject.formInputs) {
       return "";
@@ -343,17 +341,6 @@ const ProjectsPage = ({ contentContainerRef }) => {
     const projectFormInputsAsJson = JSON.parse(selectedProject.formInputs);
     return projectFormInputsAsJson.PROJECT_NAME || "";
   })();
-
-  const paginate = pageNumber => {
-    const newHighestPage = Math.ceil(sortedProjects.length / perPage);
-    if (typeof pageNumber === "number") {
-      setCurrentPage(pageNumber);
-    } else if (pageNumber === "left" && currentPage !== 1) {
-      setCurrentPage(currentPage - 1);
-    } else if (pageNumber === "right" && currentPage < newHighestPage) {
-      setCurrentPage(currentPage + 1);
-    }
-  };
 
   const handleCopyModalOpen = project => {
     if (project) {
@@ -598,72 +585,11 @@ const ProjectsPage = ({ contentContainerRef }) => {
     setSelectAllChecked(false);
   };
 
-  const handleCheckboxChange = projectId => {
-    setCheckedProjectIds(prevChecked => {
-      const updated = prevChecked.includes(projectId)
-        ? prevChecked.filter(id => id !== projectId)
-        : [...prevChecked, projectId];
-
-      setSelectAllChecked(updated.length === currentProjects.length);
-
-      return updated;
-    });
-  };
-
-  const handleHeaderCheckbox = () => {
-    if (!selectAllChecked) {
-      setCheckedProjectIds(
-        currentProjects
-          .filter(
-            p =>
-              (filterCriteria.visibility === "visible" && !p.dateHidden) ||
-              (filterCriteria.visibility === "hidden" && p.dateHidden) ||
-              filterCriteria.visibility === "all"
-          )
-          .map(p => p.id)
-      );
-    } else {
-      setCheckedProjectIds([]);
-    }
-
-    setSelectAllChecked(!selectAllChecked);
-  };
-
-  const getComparator = (order, orderBy) => {
-    return (a, b) => {
-      const result = ascCompareBy(a, b, orderBy, calculations);
-
-      if (orderBy === "calculationId") {
-        return order === "asc" ? -result : result;
-      }
-
-      return order === "asc" ? result : -result;
-    };
-  };
-
   const updateViewPreferences = changes => {
     setViewPreferences(previous => ({
       ...previous,
       [activeTab]: { ...previous[activeTab], ...changes }
     }));
-  };
-
-  const setSort = (orderBy, order) => {
-    // If already sorted by the orderBy field, remove that entry from the
-    // sort array first
-    const newSortCriteria = sortCriteria.filter(c => c.field != orderBy);
-    if (order !== null) {
-      // if order === null, removing this property from sort criteria,
-      // otherwise, adding the new sort criteria
-      newSortCriteria.push({ field: orderBy, direction: order });
-    }
-
-    updateViewPreferences({ sort: newSortCriteria });
-  };
-
-  const setFilter = newFilterCriteria => {
-    updateViewPreferences({ filters: newFilterCriteria });
-    setCurrentPage(1);
   };
 
   const handleDroChange = async (projectId, newDroId) => {
@@ -685,49 +611,11 @@ const ProjectsPage = ({ contentContainerRef }) => {
     }
   };
 
-  const handleFilterTextChange = text => {
-    setFilter({ ...filterCriteria, filterText: text });
-  };
-
-  const filter = (p, criteria) =>
-    filterProjects(p, criteria, calculations, FULL_TEXT_HEADERS);
-
-  const resetFiltersSort = () => {
-    updateViewPreferences({
-      filters: DEFAULT_FILTER_CRITERIA,
-      sort: DEFAULT_SORT_CRITERIA
-    });
-    setCurrentPage(1);
-    setCheckedProjectIds([]);
-    setSelectAllChecked(false);
-  };
-
   const columnsFor = isActiveProjectsTab ? activeColumns : deletedColumns;
   const headerData = columnsFor({
     isAdmin,
     selectAllHeader: selectAllColumn(selectAllChecked, handleHeaderCheckbox)
   });
-
-  const indexOfLastPost = currentPage * projectsPerPage;
-  const indexOfFirstPost = indexOfLastPost - projectsPerPage;
-  let sortedProjects = tabProjects.filter(p => filter(p, filterCriteria));
-  for (let i = 0; i < sortCriteria.length; i++) {
-    sortedProjects.sort(
-      getComparator(sortCriteria[i].direction, sortCriteria[i].field)
-    );
-  }
-
-  const highestPage = Math.max(1, Math.ceil(sortedProjects.length / perPage));
-  useEffect(() => {
-    if (currentPage > highestPage) {
-      setCurrentPage(1);
-    }
-  }, [currentPage, highestPage]);
-
-  const currentProjects = sortedProjects.slice(
-    indexOfFirstPost,
-    indexOfLastPost
-  );
 
   document.body.style.overflowX = "hidden"; // prevent page level scrolling, because the table is scrollable
 
@@ -796,7 +684,7 @@ const ProjectsPage = ({ contentContainerRef }) => {
                 onClick={resetFiltersSort}
                 isDisplayed={true}
                 variant="tertiary"
-                disabled={isFilterSortUnchanged(filterCriteria, sortCriteria)}
+                disabled={isFilterSortUnchanged}
               >
                 RESET SEARCH / FILTER / SORT
               </Button>
@@ -908,7 +796,7 @@ const ProjectsPage = ({ contentContainerRef }) => {
 
           <div className={classes.pageContainer}>
             <Pagination
-              projectsPerPage={projectsPerPage}
+              projectsPerPage={perPage}
               totalProjects={sortedProjects.length}
               paginate={paginate}
               currentPage={currentPage}
