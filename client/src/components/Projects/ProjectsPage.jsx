@@ -2,10 +2,9 @@ import React, { useState, useContext, useEffect, useRef } from "react";
 import PropTypes from "prop-types";
 import { formatId } from "../../helpers/util";
 import { useLocation, useNavigate } from "react-router-dom";
-import { createUseStyles, useTheme } from "react-jss";
+import { useTheme } from "react-jss";
 import UserContext from "../../contexts/UserContext";
 import CalculationsContext from "../../contexts/CalculationsContext";
-import Pagination from "../UI/Pagination";
 import TableSearchField from "../UI/TableSearchField";
 import ContentContainerNoSidebar from "../Layout/ContentContainerNoSidebar";
 import useErrorHandler from "../../hooks/useErrorHandler";
@@ -24,8 +23,6 @@ import CopyProjectModal from "../Modals/ActionProjectCopy";
 import CsvModal from "../Modals/ActionProjectsCsv";
 import ProjectTableRow from "./ProjectTableRow";
 import MultiProjectToolbarMenu from "./MultiProjectToolbarMenu";
-import UniversalSelect from "../UI/UniversalSelect";
-import ProjectTableColumnHeader from "../UI/ColumnHeaderPopups/ProjectTableColumnHeader";
 import Button from "../Button/Button";
 import {
   loadViewPreferences,
@@ -33,8 +30,9 @@ import {
 } from "./projectViewPreferences";
 import InfoSnapshotSubmit from "components/Modals/InfoSnapshotSubmitted";
 import { fetchDroOptions } from "helpers/FetchDroOptions";
-import { getSortOrdinal } from "../UI/ColumnHeaderPopups/Helpers";
 import useProjectsTable from "./useProjectsTable";
+import ProjectsTable from "./ProjectsTable";
+import useProjectsPageStyles from "./projectsPageStyles";
 import { getProjectShareStatus } from "./projectHelpers";
 import {
   activeColumns,
@@ -42,184 +40,9 @@ import {
   selectAllColumn
 } from "./projectColumns";
 
-const useStyles = createUseStyles(theme => ({
-  pageTitle: {
-    marginTop: "20px",
-    marginBottom: "-45px"
-  },
-  pageTabsDiv: {
-    fontSize: "14pt",
-    fontWeight: "bold",
-    display: "flex",
-    justifyContent: "right",
-    width: "100%",
-    gap: "7px",
-    borderBottom: "2px solid #e6ebf0"
-  },
-  pageTab: {
-    height: "50px",
-    width: "185px",
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
-    boxSizing: "border-box"
-  },
-  activePageTab: {
-    borderTop: "2px solid #e6ebf0",
-    borderLeft: "2px solid #e6ebf0",
-    borderRight: "2px solid #e6ebf0",
-    borderRadius: "2px 2px 0 0",
-    position: "relative",
-    zIndex: 1,
-    boxShadow: "0 2px 0 white"
-  },
-  inactivePageTab: {
-    borderTop: "2px solid transparent",
-    borderLeft: "2px solid transparent",
-    borderRight: "2px solid transparent",
-    borderRadius: "2px 2px 0 0",
-    color: "#808589",
-    cursor: "pointer",
-    "&:hover": {
-      backgroundColor: "#e6ebf0"
-    }
-  },
-  tabBody: {
-    display: "flex",
-    flexDirection: "row",
-    minHeight: "calc(100% - 50px)"
-  },
-  filter: {
-    overflow: "hidden",
-    flexBasis: "18rem",
-    flexShrink: 0,
-    flexGrow: 0,
-    transition: "flex-basis 1s ease-in-out"
-  },
-  filterCollapsed: {
-    overflow: "hidden",
-    flexBasis: "1%",
-    flexShrink: 0,
-    flexGrow: 0,
-    transition: "flex-basis 0.5s ease-in-out"
-  },
-  toolbarRow: {
-    display: "flex",
-    width: "100vw",
-    justifyContent: "flex-start",
-    alignItems: "center"
-  },
-  toolBarRowLeftSection: { paddingRight: "0rem" },
-  toolBarRowCenterSection: {
-    display: "flex",
-    flexDirection: "row",
-    alignSelf: "center",
-    justifyContent: "center"
-  },
-  searchBarWrapper: {
-    alignSelf: "center",
-    flexShrink: 1,
-    marginRight: "0.5rem"
-  },
-  tableAdmin: {
-    minWidth: "145rem",
-    width: "100%",
-    tableLayout: "fixed"
-  },
-  tableDeleted: {
-    minWidth: "127rem",
-    width: "100%",
-    tableLayout: "fixed"
-  },
-  tableAdminDeleted: {
-    minWidth: "152rem",
-    width: "100%",
-    tableLayout: "fixed"
-  },
-  table: {
-    minWidth: "120rem",
-    width: "100%",
-    tableLayout: "fixed"
-  },
-  tr: {
-    margin: "0.5em"
-  },
-  td: {
-    padding: "0.2em",
-    textAlign: "left"
-  },
-  thead: {
-    position: "sticky",
-    top: 0,
-    zIndex: 1,
-    fontWeight: "bold",
-    backgroundColor: theme.colorDarkNavy,
-    color: theme.colorWhite,
-    "& th": {
-      padding: "4px 12px"
-    }
-  },
-  theadLabel: {
-    cursor: "pointer"
-  },
-  labelSpan: {
-    display: "inline-flex" // fix arrow
-  },
-  sortArrow: {
-    marginLeft: "8px",
-    verticalAlign: "baseline"
-  },
-  tbody: {
-    background: theme.colorWhite,
-    "& tr": {
-      borderBottom: `1px solid ${theme.colorMediumGray}`
-    },
-    "& tr td": {
-      padding: "12px",
-      verticalAlign: "top"
-    },
-    "& tr:hover": {
-      background: theme.colorDeselect
-    }
-  },
-  tdNoSavedProjects: {
-    textAlign: "center"
-  },
-  tableContainer: {
-    overflow: "auto", // changed to allow Universal Select to show above the page container when expanded
-    width: "calc(100vw - 20px)",
-    margin: "10px 0px",
-    height: "calc(100vh - 200px - 11.34em)"
-  },
-  fixTableHead: {
-    overflowY: "auto",
-    height: "4em"
-  },
-  pageContainer: {
-    display: "flex",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  dropContent: {
-    borderRadius: "4px",
-    width: "60px",
-    textAlign: "center"
-  },
-  optionItems: {
-    backgroundColor: "white",
-    "&:hover": {
-      backgroundColor: "silver"
-    }
-  },
-  itemsPerPage: {
-    marginLeft: "5px"
-  }
-}));
-
 const ProjectsPage = ({ contentContainerRef }) => {
   const theme = useTheme();
-  const classes = useStyles(theme);
+  const classes = useProjectsPageStyles(theme);
   const userContext = useContext(UserContext);
   const [viewPreferences, setViewPreferences] = useState(loadViewPreferences);
 
@@ -294,45 +117,29 @@ const ProjectsPage = ({ contentContainerRef }) => {
     ? enhancedProjects.filter(p => !p.dateTrashed)
     : enhancedProjects.filter(p => p.dateTrashed);
 
-  const {
-    filterCriteria,
-    sortCriteria,
-    filter,
-    setFilter,
-    setSort,
-    handleFilterTextChange,
-    resetFiltersSort,
-    isFilterSortUnchanged,
-    sortedProjects,
-    currentProjects,
-    setCurrentPage,
-    currentPage,
-    perPage,
-    paginate,
-    handlePerPageChange,
-    checkedProjectIds,
-    setCheckedProjectIds,
-    checkedProjects: getCheckedProjects,
-    checkedProjectsStatusData,
-    selectAllChecked,
-    setSelectAllChecked,
-    handleCheckboxChange,
-    handleHeaderCheckbox
-  } = useProjectsTable({
+  const table = useProjectsTable({
     projects,
     tabProjects,
     preferences: viewPreferences[activeTab],
     setPreferences: changes => updateViewPreferences(changes),
     calculations
   });
-
-  const perPageOptions = [
-    { value: projects.length.toString(), label: "All" },
-    { value: "100", label: "100" },
-    { value: "50", label: "50" },
-    { value: "25", label: "25" },
-    { value: "10", label: "10" }
-  ];
+  const {
+    filterCriteria,
+    handleFilterTextChange,
+    resetFiltersSort,
+    isFilterSortUnchanged,
+    sortedProjects,
+    setCurrentPage,
+    checkedProjectIds,
+    setCheckedProjectIds,
+    checkedProjects: getCheckedProjects,
+    checkedProjectsStatusData,
+    setSelectAllChecked,
+    handleCheckboxChange,
+    handleHeaderCheckbox,
+    selectAllChecked
+  } = table;
 
   const selectedProjectName = (() => {
     if (!selectedProject || !selectedProject.formInputs) {
@@ -365,21 +172,6 @@ const ProjectsPage = ({ contentContainerRef }) => {
     setCheckedProjectIds([]);
     setSelectAllChecked(false);
   }, [isActiveProjectsTab]);
-
-  useEffect(() => {
-    // Hacky way to add sr-only label for a11y purposes because react-select doesn't support it natively
-    const selectInput = document.getElementById("react-select-2-input");
-    if (
-      selectInput &&
-      !selectInput.previousSibling?.classList?.contains("sr-only")
-    ) {
-      const label = document.createElement("label");
-      label.setAttribute("for", "react-select-2-input");
-      label.className = "sr-only";
-      label.innerText = "Select number of projects per page";
-      selectInput.parentNode.insertBefore(label, selectInput);
-    }
-  });
 
   const handleCopyModalClose = async (action, newProjectName) => {
     if (action === "ok") {
@@ -700,118 +492,48 @@ const ProjectsPage = ({ contentContainerRef }) => {
               )}
             </div>
           </div>
-          <div>
-            <div className={classes.tableContainer}>
-              <table
-                className={
-                  userContext.account?.isAdmin
-                    ? isActiveProjectsTab
-                      ? classes.tableAdmin
-                      : classes.tableAdminDeleted
-                    : isActiveProjectsTab
-                      ? classes.table
-                      : classes.tableDeleted
-                }
-              >
-                <colgroup>
-                  {headerData.map(h => (
-                    <col key={h.id} width={h.colWidth} />
-                  ))}
-                </colgroup>
-                <thead className={classes.thead}>
-                  <tr className={classes.tr}>
-                    {headerData.map(header => {
-                      const columnSort = sortCriteria.find(
-                        criterion => criterion.field === header.id
-                      );
-                      return (
-                        <th key={header.id} className={classes.stickyTh}>
-                          <ProjectTableColumnHeader
-                            projects={tabProjects}
-                            filter={filter}
-                            header={header}
-                            criteria={filterCriteria}
-                            setCriteria={setFilter}
-                            setSort={setSort}
-                            orderBy={columnSort?.field}
-                            order={columnSort?.direction}
-                            orderByOrdinal={getSortOrdinal(
-                              header,
-                              sortCriteria
-                            )}
-                            setCheckedProjectIds={setCheckedProjectIds}
-                            setSelectAllChecked={setSelectAllChecked}
-                            droOptions={droOptions}
-                            calculations={calculations}
-                          />
-                        </th>
-                      );
-                    })}
-                  </tr>
-                </thead>
-                <tbody className={classes.tbody}>
-                  {tabProjects.length ? (
-                    currentProjects.map((project, idx) => (
-                      <ProjectTableRow
-                        idx={idx}
-                        key={project.id}
-                        project={project}
-                        handleCsvModalOpen={handleCsvModalOpen}
-                        handleCopyModalOpen={handleCopyModalOpen}
-                        handleDeleteModalOpen={handleDeleteModalOpen}
-                        handleSnapshotModalOpen={handleSnapshotModalOpen}
-                        handleRenameSnapshotModalOpen={
-                          handleRenameSnapshotModalOpen
-                        }
-                        handleShareSnapshotModalOpen={
-                          handleShareSnapshotModalOpen
-                        }
-                        handleSubmitModalOpen={handleSubmitModalOpen}
-                        handleHide={handleHide}
-                        handleCheckboxChange={handleCheckboxChange}
-                        checkedProjectIds={checkedProjectIds}
-                        isAdmin={isAdmin}
-                        droOptions={droOptions}
-                        onDroChange={handleDroChange}
-                        onAdminNoteUpdate={handleAdminNoteUpdate}
-                        isActiveProjectsTab={isActiveProjectsTab}
-                        handleProjectUpdate={updateProjects}
-                        setTargetNotReachedModalOpen={
-                          setTargetNotReachedModalOpen
-                        }
-                        isSubmittingSnapshot={isSubmittingSnapshot}
-                      />
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan={9} className={classes.tdNoSavedProjects}>
-                        No Saved Projects
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <div className={classes.pageContainer}>
-            <Pagination
-              projectsPerPage={perPage}
-              totalProjects={sortedProjects.length}
-              paginate={paginate}
-              currentPage={currentPage}
-              maxNumOfVisiblePages={5}
-            />
-            <UniversalSelect
-              value={perPage.toString()}
-              options={perPageOptions}
-              onChange={e => handlePerPageChange(e.target.value)}
-              name="perPage"
-              className={classes.dropContent}
-              maxMenuHeight={"60px"}
-            />
-            <span className={classes.itemsPerPage}>Items per page</span>
-          </div>
+          <ProjectsTable
+            columns={headerData}
+            tableClassName={
+              isAdmin
+                ? isActiveProjectsTab
+                  ? classes.tableAdmin
+                  : classes.tableAdminDeleted
+                : isActiveProjectsTab
+                  ? classes.table
+                  : classes.tableDeleted
+            }
+            table={table}
+            tabProjects={tabProjects}
+            allProjectsCount={projects.length}
+            droOptions={droOptions}
+            calculations={calculations}
+            renderRow={(project, idx) => (
+              <ProjectTableRow
+                idx={idx}
+                key={project.id}
+                project={project}
+                handleCsvModalOpen={handleCsvModalOpen}
+                handleCopyModalOpen={handleCopyModalOpen}
+                handleDeleteModalOpen={handleDeleteModalOpen}
+                handleSnapshotModalOpen={handleSnapshotModalOpen}
+                handleRenameSnapshotModalOpen={handleRenameSnapshotModalOpen}
+                handleShareSnapshotModalOpen={handleShareSnapshotModalOpen}
+                handleSubmitModalOpen={handleSubmitModalOpen}
+                handleHide={handleHide}
+                handleCheckboxChange={handleCheckboxChange}
+                checkedProjectIds={checkedProjectIds}
+                isAdmin={isAdmin}
+                droOptions={droOptions}
+                onDroChange={handleDroChange}
+                onAdminNoteUpdate={handleAdminNoteUpdate}
+                isActiveProjectsTab={isActiveProjectsTab}
+                handleProjectUpdate={updateProjects}
+                setTargetNotReachedModalOpen={setTargetNotReachedModalOpen}
+                isSubmittingSnapshot={isSubmittingSnapshot}
+              />
+            )}
+          />
 
           {(selectedProject || checkedProjectsStatusData) && (
             <>
