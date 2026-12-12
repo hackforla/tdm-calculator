@@ -1057,7 +1057,7 @@ const ProjectsPage = ({ contentContainerRef }) => {
               </Button>
               {!isActiveProjectsTab && (
                 <Button
-                  onClick={handleDeleteModalOpen}
+                  onClick={() => handleDeleteModalOpen()}
                   isDisplayed={true}
                   variant="primary"
                   disabled={!checkedProjectsStatusData.dateTrashed}
