@@ -44,6 +44,12 @@ import {
   getSortOrdinal
 } from "../UI/ColumnHeaderPopups/Helpers";
 import { getProjectShareStatus } from "./projectHelpers";
+import {
+  FULL_TEXT_HEADERS,
+  activeColumns,
+  deletedColumns,
+  selectAllColumn
+} from "./projectColumns";
 
 const useStyles = createUseStyles(theme => ({
   pageTitle: {
@@ -684,7 +690,7 @@ const ProjectsPage = ({ contentContainerRef }) => {
   };
 
   const filter = (p, criteria) =>
-    filterProjects(p, criteria, calculations, fullTextHeaders);
+    filterProjects(p, criteria, calculations, FULL_TEXT_HEADERS);
 
   const resetFiltersSort = () => {
     updateViewPreferences({
@@ -696,167 +702,11 @@ const ProjectsPage = ({ contentContainerRef }) => {
     setSelectAllChecked(false);
   };
 
-  const fullTextHeaders = [
-    "name",
-    "projectName",
-    "address",
-    "author",
-    "alternative",
-    "description"
-  ];
-
-  const headerData = [
-    {
-      id: "checkAllProjects",
-      label: (
-        <div style={{ overflow: "visible" }}>
-          <label htmlFor="SelectAllProject" className="sr-only">
-            Select All Projects on Page
-          </label>
-          <input
-            style={{
-              position: "relative",
-              top: "0.2rem",
-              padding: "0",
-              height: "15px",
-              color: "white",
-              backgroundColor: "transparent",
-              border: "1px solid white"
-            }}
-            id="SelectAllProject"
-            type="checkbox"
-            checked={selectAllChecked}
-            onChange={handleHeaderCheckbox}
-          />
-        </div>
-      ),
-      colWidth: "3rem"
-    },
-    {
-      id: "dateHidden",
-      label: "Visibility",
-      popupType: "visibility",
-      colWidth: "10rem"
-    },
-    {
-      id: "dateSnapshotted",
-      label: "Status",
-      popupType: "status",
-      colWidth: `${isActiveProjectsTab ? "9rem" : "14rem"}`
-    },
-    ...(isActiveProjectsTab
-      ? [
-          {
-            id: "shared",
-            label: "Shared",
-            popupType: "shared",
-            colWidth: "10rem"
-          }
-        ]
-      : []),
-    {
-      id: "idFormatted",
-      label: "ID",
-      popupType: "string",
-      colWidth: "10rem"
-    },
-    {
-      id: "name",
-      label: "TDM Plan Name",
-      popupType: "string",
-      colWidth: "20rem"
-    },
-    {
-      id: "projectName",
-      label: "Development Project Name",
-      popupType: "string",
-      colWidth: "20rem"
-    },
-    { id: "address", label: "Address", popupType: "string", colWidth: "20rem" },
-    {
-      id: "alternative",
-      label: "Alt No.",
-      popupType: "string",
-      colWidth: "10rem"
-    },
-    {
-      id: "author",
-      label: "Created By",
-      popupType: "user",
-      colWidth: "15rem"
-    },
-    {
-      id: "dateCreated",
-      label: "Created On",
-      popupType: "datetime",
-      startDatePropertyName: "startDateCreated",
-      endDatePropertyName: "endDateCreated",
-      colWidth: "10rem"
-    },
-    {
-      id: "dateModified",
-      label: "Last Saved",
-      popupType: "datetime",
-      startDatePropertyName: "startDateModified",
-      endDatePropertyName: "endDateModified",
-      colWidth: "10rem"
-    },
-    ...(!isActiveProjectsTab
-      ? [
-          {
-            id: "dateTrashed",
-            label: "Date Deleted",
-            popupType: "datetime",
-            startDatePropertyName: "startDateTrashed",
-            endDatePropertyName: "endDateTrashed",
-            colWidth: "12rem"
-          }
-        ]
-      : []),
-    {
-      id: "dateSubmitted",
-      label: "Submitted",
-      popupType: "datetime",
-      startDatePropertyName: "startDateSubmitted",
-      endDatePropertyName: "endDateSubmitted",
-      colWidth: "10rem"
-    },
-    {
-      id: "droName",
-      label: "DRO",
-      popupType: "stringList",
-      colWidth: "10rem"
-    },
-
-    ...(userContext.account?.isAdmin
-      ? [
-          {
-            id: "adminNotes",
-            label: "Admin Notes",
-            popupType: "string",
-            colWidth: "10rem"
-          },
-          {
-            id: "dateModifiedAdmin",
-            label: "Admin Saved",
-            popupType: "datetime",
-            colWidth: "10rem"
-          },
-          {
-            id: "calculationId",
-            label: "Guidelines Version",
-            popupType: "version",
-            colWidth: "10rem"
-          }
-        ]
-      : []),
-
-    {
-      id: "contextMenu",
-      label: <span className="sr-only">Project Options</span>,
-      colWidth: "3rem"
-    }
-  ];
+  const columnsFor = isActiveProjectsTab ? activeColumns : deletedColumns;
+  const headerData = columnsFor({
+    isAdmin,
+    selectAllHeader: selectAllColumn(selectAllChecked, handleHeaderCheckbox)
+  });
 
   const indexOfLastPost = currentPage * projectsPerPage;
   const indexOfFirstPost = indexOfLastPost - projectsPerPage;
