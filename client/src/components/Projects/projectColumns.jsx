@@ -41,115 +41,121 @@ export const selectAllColumn = (checked, onChange) => ({
   colWidth: "3rem"
 });
 
+// Filter/sort popup types used by the columns below.
+export const COLUMN_TYPE = Object.freeze({
+  VISIBILITY: "visibility",
+  STATUS: "status",
+  SHARED: "shared",
+  STRING: "string",
+  USER: "user",
+  DATETIME: "datetime",
+  STRING_LIST: "stringList",
+  VERSION: "version",
+  NUMBER: "number",
+  BOOLEAN: "boolean"
+});
+
 export const COLUMNS = {
   visibility: {
     id: "dateHidden",
     label: "Visibility",
-    popupType: "visibility",
+    popupType: COLUMN_TYPE.VISIBILITY,
     colWidth: "10rem"
   },
   status: colWidth => ({
     id: "dateSnapshotted",
     label: "Status",
-    popupType: "status",
+    popupType: COLUMN_TYPE.STATUS,
     colWidth
   }),
   shared: {
     id: "shared",
     label: "Shared",
-    popupType: "shared",
+    popupType: COLUMN_TYPE.SHARED,
     colWidth: "10rem"
   },
   id: {
     id: "idFormatted",
     label: "ID",
-    popupType: "string",
+    popupType: COLUMN_TYPE.STRING,
     colWidth: "10rem"
   },
   name: {
     id: "name",
     label: "TDM Plan Name",
-    popupType: "string",
+    popupType: COLUMN_TYPE.STRING,
     colWidth: "20rem"
   },
   projectName: {
     id: "projectName",
     label: "Development Project Name",
-    popupType: "string",
+    popupType: COLUMN_TYPE.STRING,
     colWidth: "20rem"
   },
   address: {
     id: "address",
     label: "Address",
-    popupType: "string",
+    popupType: COLUMN_TYPE.STRING,
     colWidth: "20rem"
   },
   alternative: {
     id: "alternative",
     label: "Alt No.",
-    popupType: "string",
+    popupType: COLUMN_TYPE.STRING,
     colWidth: "10rem"
   },
   author: {
     id: "author",
     label: "Created By",
-    popupType: "user",
+    popupType: COLUMN_TYPE.USER,
     colWidth: "15rem"
   },
   dateCreated: {
     id: "dateCreated",
     label: "Created On",
-    popupType: "datetime",
-    startDatePropertyName: "startDateCreated",
-    endDatePropertyName: "endDateCreated",
+    popupType: COLUMN_TYPE.DATETIME,
     colWidth: "10rem"
   },
   dateModified: {
     id: "dateModified",
     label: "Last Saved",
-    popupType: "datetime",
-    startDatePropertyName: "startDateModified",
-    endDatePropertyName: "endDateModified",
+    popupType: COLUMN_TYPE.DATETIME,
     colWidth: "10rem"
   },
   dateTrashed: {
     id: "dateTrashed",
     label: "Date Deleted",
-    popupType: "datetime",
-    startDatePropertyName: "startDateTrashed",
-    endDatePropertyName: "endDateTrashed",
+    popupType: COLUMN_TYPE.DATETIME,
     colWidth: "12rem"
   },
   dateSubmitted: {
     id: "dateSubmitted",
     label: "Submitted",
-    popupType: "datetime",
-    startDatePropertyName: "startDateSubmitted",
-    endDatePropertyName: "endDateSubmitted",
+    popupType: COLUMN_TYPE.DATETIME,
     colWidth: "10rem"
   },
   droName: {
     id: "droName",
     label: "DRO",
-    popupType: "stringList",
+    popupType: COLUMN_TYPE.STRING_LIST,
     colWidth: "10rem"
   },
   adminNotes: {
     id: "adminNotes",
     label: "Admin Notes",
-    popupType: "string",
+    popupType: COLUMN_TYPE.STRING,
     colWidth: "10rem"
   },
   dateModifiedAdmin: {
     id: "dateModifiedAdmin",
     label: "Admin Saved",
-    popupType: "datetime",
+    popupType: COLUMN_TYPE.DATETIME,
     colWidth: "10rem"
   },
   calculationId: {
     id: "calculationId",
     label: "Guidelines Version",
-    popupType: "version",
+    popupType: COLUMN_TYPE.VERSION,
     colWidth: "10rem"
   },
   contextMenu: {
@@ -163,6 +169,24 @@ const adminColumns = isAdmin =>
   isAdmin
     ? [COLUMNS.adminNotes, COLUMNS.dateModifiedAdmin, COLUMNS.calculationId]
     : [];
+
+export const activeColumnMetaData = [
+  COLUMNS.visibility,
+  COLUMNS.status("9rem"),
+  COLUMNS.shared,
+  COLUMNS.id,
+  COLUMNS.name,
+  COLUMNS.projectName,
+  COLUMNS.address,
+  COLUMNS.alternative,
+  COLUMNS.author,
+  COLUMNS.dateCreated,
+  COLUMNS.dateModified,
+  COLUMNS.dateSubmitted,
+  COLUMNS.droName,
+  ...adminColumns(true),
+  COLUMNS.contextMenu
+];
 
 export const activeColumns = ({ isAdmin, selectAllHeader }) => [
   selectAllHeader,
@@ -180,6 +204,24 @@ export const activeColumns = ({ isAdmin, selectAllHeader }) => [
   COLUMNS.dateSubmitted,
   COLUMNS.droName,
   ...adminColumns(isAdmin),
+  COLUMNS.contextMenu
+];
+
+export const deletedColumnMetaData = [
+  COLUMNS.visibility,
+  COLUMNS.status("14rem"),
+  COLUMNS.id,
+  COLUMNS.name,
+  COLUMNS.projectName,
+  COLUMNS.address,
+  COLUMNS.alternative,
+  COLUMNS.author,
+  COLUMNS.dateCreated,
+  COLUMNS.dateModified,
+  COLUMNS.dateTrashed,
+  COLUMNS.dateSubmitted,
+  COLUMNS.droName,
+  ...adminColumns(true),
   COLUMNS.contextMenu
 ];
 
@@ -201,3 +243,26 @@ export const deletedColumns = ({ isAdmin, selectAllHeader }) => [
   ...adminColumns(isAdmin),
   COLUMNS.contextMenu
 ];
+
+// const filter = (p, criteria, calculations, fullTextHeaders) => {
+//   // Date properties that are filtered by whether they are null or not
+//   if (criteria.type === "draft" && p.dateSnapshotted) return false;
+//   if (criteria.type === "snapshot" && !p.dateSnapshotted) return false;
+
+//   // Filter by text search
+//   if (criteria.searchText) {
+//     const searchText = criteria.searchText.toLowerCase();
+//     const matchesSearchText = fullTextHeaders.some(header => {
+//       const value = p[header];
+//       return value && value.toLowerCase().includes(searchText);
+//     });
+//     if (!matchesSearchText) return false;
+//   }
+
+//   // Filter by other criteria (e.g., DRO, guidelines version)
+//   if (criteria.droId && p.droId !== criteria.droId) return false;
+//   if (criteria.calculationId && p.calculationId !== criteria.calculationId)
+//     return false;
+
+//   return true;
+// };

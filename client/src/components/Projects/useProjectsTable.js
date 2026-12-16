@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import useCheckedProjectsStatusData from "../../hooks/useCheckedProjectsStatusData";
 import {
   ascCompareBy,
-  filter as filterProjects
+  filterUniversal
 } from "../UI/ColumnHeaderPopups/Helpers";
 import { FULL_TEXT_HEADERS } from "./projectColumns";
 import {
@@ -28,7 +28,8 @@ const useProjectsTable = ({
   setPreferences,
   calculations,
   perPage,
-  setPerPage
+  setPerPage,
+  columnMetaData
 }) => {
   const [checkedProjectIds, setCheckedProjectIds] = useState([]);
   const [selectAllChecked, setSelectAllChecked] = useState(false);
@@ -47,7 +48,13 @@ const useProjectsTable = ({
   );
 
   const filter = (p, criteria) =>
-    filterProjects(p, criteria, calculations, FULL_TEXT_HEADERS);
+    filterUniversal(
+      p,
+      criteria,
+      calculations,
+      FULL_TEXT_HEADERS,
+      columnMetaData
+    );
 
   const getComparator = (order, orderBy) => {
     return (a, b) => {

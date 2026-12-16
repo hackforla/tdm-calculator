@@ -5,6 +5,8 @@ import {
   MdOutlineSwitchRight,
   MdOutlineSwitchLeft
 } from "react-icons/md";
+import { COLUMN_TYPE } from "../../Projects/projectColumns";
+import { dateRangePropertyNames } from "./Helpers";
 import { createUseStyles } from "react-jss";
 import { Popover } from "react-tiny-popover";
 import DatePopup from "./DatePopup";
@@ -136,16 +138,16 @@ const ProjectTableColumnHeader = ({
   // Filter is considered Applied if it is not set
   // to the default criteria values.
   const isFilterApplied = () => {
-    if (header.popupType === "shared") {
+    if (header.popupType === COLUMN_TYPE.SHARED) {
       return criteria.sharedList?.length > 0;
     }
     let propertyName = header.id;
     if (
-      header.popupType === "user" ||
-      header.popupType === "string" ||
-      header.popupType === "number" ||
-      header.popupType === "stringList" ||
-      header.popupType === "version"
+      header.popupType === COLUMN_TYPE.USER ||
+      header.popupType === COLUMN_TYPE.STRING ||
+      header.popupType === COLUMN_TYPE.NUMBER ||
+      header.popupType === COLUMN_TYPE.STRING_LIST ||
+      header.popupType === COLUMN_TYPE.VERSION
     ) {
       const listPropertyName = propertyName + "List";
       const listValue = criteria[listPropertyName];
@@ -155,19 +157,17 @@ const ProjectTableColumnHeader = ({
 
       return isListFilterApplied;
     }
-    if (header.popupType === "boolean") {
+    if (header.popupType === COLUMN_TYPE.BOOLEAN) {
       return criteria[header.id] !== null;
     }
-    if (header.popupType === "datetime") {
-      return (
-        criteria[header.startDatePropertyName] ||
-        criteria[header.endDatePropertyName]
-      );
+    if (header.popupType === COLUMN_TYPE.DATETIME) {
+      const { start, end } = dateRangePropertyNames(header.id);
+      return criteria[start] || criteria[end];
     }
-    if (header.id === "dateHidden") {
+    if (header.popupType === COLUMN_TYPE.VISIBILITY) {
       return criteria.visibility !== "visible";
     }
-    if (header.id === "dateSnapshotted") {
+    if (header.popupType === COLUMN_TYPE.STATUS) {
       return criteria.type !== "all";
     }
     if (header.id === "dro") {
@@ -260,7 +260,8 @@ const ProjectTableColumnHeader = ({
               onMouseDownCapture={handleInternalInteraction}
               onTouchStartCapture={handleInternalInteraction}
             >
-              {!header.popupType ? null : header.popupType === "datetime" ? (
+              {!header.popupType ? null : header.popupType ===
+                COLUMN_TYPE.DATETIME ? (
                 <DatePopup
                   close={() => handlePopoverToggle(false)}
                   header={header}
@@ -272,7 +273,7 @@ const ProjectTableColumnHeader = ({
                   setCheckedProjectIds={setCheckedProjectIds}
                   setSelectAllChecked={setSelectAllChecked}
                 />
-              ) : header.popupType === "boolean" ? (
+              ) : header.popupType === COLUMN_TYPE.BOOLEAN ? (
                 <BooleanPopup
                   close={() => handlePopoverToggle(false)}
                   header={header}
@@ -286,7 +287,7 @@ const ProjectTableColumnHeader = ({
                   projects={projects}
                   filter={filter}
                 />
-              ) : header.popupType === "user" ? (
+              ) : header.popupType === COLUMN_TYPE.USER ? (
                 <UserPopup
                   close={() => handlePopoverToggle(false)}
                   header={header}
@@ -300,7 +301,7 @@ const ProjectTableColumnHeader = ({
                   projects={projects}
                   filter={filter}
                 />
-              ) : header.popupType === "string" ? (
+              ) : header.popupType === COLUMN_TYPE.STRING ? (
                 <StringPopup
                   close={() => handlePopoverToggle(false)}
                   header={header}
@@ -314,7 +315,7 @@ const ProjectTableColumnHeader = ({
                   projects={projects}
                   filter={filter}
                 />
-              ) : header.popupType === "stringList" ? (
+              ) : header.popupType === COLUMN_TYPE.STRING_LIST ? (
                 <StringListPopup
                   close={() => handlePopoverToggle(false)}
                   header={header}
@@ -328,7 +329,7 @@ const ProjectTableColumnHeader = ({
                   projects={projects}
                   filter={filter}
                 />
-              ) : header.popupType === "number" ? (
+              ) : header.popupType === COLUMN_TYPE.NUMBER ? (
                 <NumberPopup
                   close={() => handlePopoverToggle(false)}
                   header={header}
@@ -342,7 +343,7 @@ const ProjectTableColumnHeader = ({
                   projects={projects}
                   filter={filter}
                 />
-              ) : header.popupType === "visibility" ? (
+              ) : header.popupType === COLUMN_TYPE.VISIBILITY ? (
                 <VisibilityPopup
                   close={() => handlePopoverToggle(false)}
                   header={header}
@@ -354,7 +355,7 @@ const ProjectTableColumnHeader = ({
                   setCheckedProjectIds={setCheckedProjectIds}
                   setSelectAllChecked={setSelectAllChecked}
                 />
-              ) : header.popupType === "shared" ? (
+              ) : header.popupType === COLUMN_TYPE.SHARED ? (
                 <SharedPopup
                   close={() => handlePopoverToggle(false)}
                   header={header}
@@ -366,7 +367,7 @@ const ProjectTableColumnHeader = ({
                   setCheckedProjectIds={setCheckedProjectIds}
                   setSelectAllChecked={setSelectAllChecked}
                 />
-              ) : header.popupType === "status" ? (
+              ) : header.popupType === COLUMN_TYPE.STATUS ? (
                 <StatusPopup
                   close={() => handlePopoverToggle(false)}
                   header={header}
@@ -378,7 +379,7 @@ const ProjectTableColumnHeader = ({
                   setCheckedProjectIds={setCheckedProjectIds}
                   setSelectAllChecked={setSelectAllChecked}
                 />
-              ) : header.popupType === "version" ? (
+              ) : header.popupType === COLUMN_TYPE.VERSION ? (
                 <VersionPopup
                   close={() => handlePopoverToggle(false)}
                   header={header}

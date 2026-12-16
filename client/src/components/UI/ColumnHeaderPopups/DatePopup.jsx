@@ -6,6 +6,7 @@ import RadioButton from "../RadioButton";
 import "react-datepicker/dist/react-datepicker.css";
 import DateRangePicker from "../DateRangePicker";
 import CloseBox from "../CloseBox";
+import { dateRangePropertyNames } from "./Helpers";
 
 const useStyles = createUseStyles(theme => ({
   container: {
@@ -32,16 +33,16 @@ const DatePopup = ({
 }) => {
   const theme = useTheme();
   const classes = useStyles(theme);
+  const { start: startDatePropertyName, end: endDatePropertyName } =
+    dateRangePropertyNames(header.id);
 
   const [newOrder, setNewOrder] = useState(
     header.id !== orderBy ? null : order
   );
   const [newStartDate, setNewStartDate] = useState(
-    criteria[header.startDatePropertyName]
+    criteria[startDatePropertyName]
   );
-  const [newEndDate, setNewEndDate] = useState(
-    criteria[header.endDatePropertyName]
-  );
+  const [newEndDate, setNewEndDate] = useState(criteria[endDatePropertyName]);
 
   const setDefault = () => {
     setNewStartDate(null);
@@ -54,8 +55,8 @@ const DatePopup = ({
   const applyChanges = () => {
     setCriteria({
       ...criteria,
-      [header.startDatePropertyName]: newStartDate,
-      [header.endDatePropertyName]: newEndDate
+      [startDatePropertyName]: newStartDate,
+      [endDatePropertyName]: newEndDate
     });
 
     setSort(header.id, newOrder);

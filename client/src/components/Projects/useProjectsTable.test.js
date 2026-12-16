@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { renderHook, act } from "@testing-library/react";
 import useProjectsTable from "./useProjectsTable";
+import { activeColumnMetaData } from "./projectColumns";
 import {
   DEFAULT_FILTER_CRITERIA,
   DEFAULT_SORT_CRITERIA
@@ -26,7 +27,7 @@ const makePlan = (id, overrides = {}) => ({
 
 // Renders useProjectsTable with preferences and rows-per-page held in
 // state, the way ProjectsPage provides them.
-const renderTable = (plans, initialPreferences = {}) =>
+const renderTable = (plans, initialPreferences = {}, calculations = {}) =>
   renderHook(() => {
     const [preferences, setPreferencesState] = useState({
       filters: { ...DEFAULT_FILTER_CRITERIA },
@@ -40,9 +41,10 @@ const renderTable = (plans, initialPreferences = {}) =>
       preferences,
       setPreferences: changes =>
         setPreferencesState(previous => ({ ...previous, ...changes })),
-      calculations: {},
+      calculations,
       perPage,
-      setPerPage
+      setPerPage,
+      columnMetaData: activeColumnMetaData
     });
   });
 
@@ -113,6 +115,26 @@ describe("useProjectsTable", () => {
     act(() => result.current.handleFilterTextChange("main"));
 
     expect(ids(result.current.sortedProjects).sort()).toEqual([1, 2]);
+  });
+
+  it("filters by Guidelines Version, treating an unknown version as Beta", () => {
+    const calculations = { 1: { version: "1.0" }, 2: { version: "2.0" } };
+    const plans = [
+      makePlan(1, { calculationId: 1 }),
+      makePlan(2, { calculationId: 2 }),
+      makePlan(3, { calculationId: 99 })
+    ];
+    const { result } = renderTable(plans, {}, calculations);
+    expect(ids(result.current.sortedProjects).sort()).toEqual([1, 2, 3]);
+
+    act(() =>
+      result.current.setFilter({
+        ...result.current.filterCriteria,
+        calculationIdList: ["2.0", "Beta"]
+      })
+    );
+
+    expect(ids(result.current.sortedProjects).sort()).toEqual([2, 3]);
   });
 
   it("pages the sorted rows and returns to page 1 when a filter changes", () => {

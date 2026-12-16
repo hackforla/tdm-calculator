@@ -6,7 +6,11 @@ import ProjectsToolbar from "./ProjectsToolbar";
 import useProjectsTable from "./useProjectsTable";
 import useProjectActions from "./useProjectActions";
 import useProjectsPageStyles from "./projectsPageStyles";
-import { activeColumns, selectAllColumn } from "./projectColumns";
+import {
+  activeColumnMetaData,
+  activeColumns,
+  selectAllColumn
+} from "./projectColumns";
 import { projectsTabPropTypes } from "./projectsTabPropTypes";
 
 // The "TDM Plans" tab: plans that are not in the trash. Deleting moves the
@@ -35,7 +39,8 @@ const ActiveProjectsTab = ({
     setPreferences,
     calculations,
     perPage,
-    setPerPage
+    setPerPage,
+    columnMetaData: activeColumnMetaData
   });
 
   const actions = useProjectActions({

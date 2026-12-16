@@ -7,7 +7,11 @@ import ProjectsToolbar from "./ProjectsToolbar";
 import useProjectsTable from "./useProjectsTable";
 import useProjectActions from "./useProjectActions";
 import useProjectsPageStyles from "./projectsPageStyles";
-import { deletedColumns, selectAllColumn } from "./projectColumns";
+import {
+  deletedColumnMetaData,
+  deletedColumns,
+  selectAllColumn
+} from "./projectColumns";
 import { projectsTabPropTypes } from "./projectsTabPropTypes";
 
 // The "Deleted TDM Plans" tab: plans in the trash. Plans trashed more than
@@ -37,7 +41,8 @@ const DeletedProjectsTab = ({
     setPreferences,
     calculations,
     perPage,
-    setPerPage
+    setPerPage,
+    columnMetaData: deletedColumnMetaData
   });
 
   const actions = useProjectActions({
