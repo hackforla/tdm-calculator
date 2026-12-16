@@ -153,6 +153,29 @@ describe("ProjectTableRow", () => {
     expect(await contextMenuButton()).toBeInTheDocument();
   });
 
+  it("shows the days until deletion in red when 7 or fewer remain", async () => {
+    const trashedDaysAgo = days =>
+      new Date(Date.now() - days * DAY + HOUR).toISOString();
+
+    const { unmount } = renderRow(
+      makeProject({ dateTrashed: trashedDaysAgo(85) }),
+      { isActiveProjectsTab: false }
+    );
+    expect(screen.getByText("(5 days)")).toHaveStyle({
+      color: "rgb(255, 0, 0)"
+    });
+    expect(await contextMenuButton()).toBeInTheDocument();
+    unmount();
+
+    renderRow(makeProject({ dateTrashed: trashedDaysAgo(10) }), {
+      isActiveProjectsTab: false
+    });
+    expect(screen.getByText("(80 days)")).toHaveStyle({
+      color: "rgb(128, 128, 128)"
+    });
+    expect(await contextMenuButton()).toBeInTheDocument();
+  });
+
   it("shows the context menu button only after the rules are calculated", async () => {
     const project = makeProject();
     let resolveRules;

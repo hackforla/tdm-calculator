@@ -301,14 +301,13 @@ const ProjectTableRow = ({
     return <span>{formatDate(project.dateSubmitted)}</span>;
   };
 
-  const daysUntilPermanentDeletion = () => {
-    const diffDays =
-      (new Date(project.dateTrashed).getTime() +
+  // Trashed plans are permanently deleted 90 days after being trashed.
+  const daysUntilPermanentDeletion = project.dateTrashed
+    ? (new Date(project.dateTrashed).getTime() +
         90 * 24 * 60 * 60 * 1000 -
         Date.now()) /
-      (1000 * 60 * 60 * 24);
-    return diffDays >= 1 ? `${Math.floor(diffDays)} days` : "<1 day";
-  };
+      (1000 * 60 * 60 * 24)
+    : null;
 
   const elementId = `context-menu-button-${project.id}`;
   const popupContentId = `popup-content-${elementId}`;
@@ -355,10 +354,14 @@ const ProjectTableRow = ({
           {project.dateTrashed ? (
             <span
               style={{
-                color: daysUntilPermanentDeletion(project) <= 7 ? "red" : "gray"
+                color: daysUntilPermanentDeletion <= 7 ? "red" : "gray"
               }}
             >
-              ({daysUntilPermanentDeletion(project)})
+              (
+              {daysUntilPermanentDeletion >= 1
+                ? `${Math.floor(daysUntilPermanentDeletion)} days`
+                : "<1 day"}
+              )
             </span>
           ) : null}
         </span>
