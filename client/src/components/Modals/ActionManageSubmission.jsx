@@ -1,7 +1,7 @@
 import React from "react";
 import PropTypes from "prop-types";
 import ModalDialog from "../UI/Modal";
-import ManageSubmissionForm from "../Submissions/ManageSubmissionForm";
+import ManageSubmissionForm from "../ManageSubmissions/ManageSubmissionForm";
 
 const ActionManageSubmission = ({
   mounted,

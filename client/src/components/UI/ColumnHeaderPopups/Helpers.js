@@ -1,7 +1,22 @@
-import { SHARING_STATUS } from "../../Projects/projectHelpers";
+import { SHARING_STATUS } from "./projectHelpers";
 
 // Helper functions that implement application-wide sortign and filtering
 // for TDM Plan and/or login account properties throughout the application.
+
+// Column popupType values: which filter/sort popup a grid column shows,
+// and how filterUniversal filters by it.
+export const COLUMN_TYPE = Object.freeze({
+  VISIBILITY: "visibility",
+  STATUS: "status",
+  SHARED: "shared",
+  STRING: "string",
+  USER: "user",
+  DATETIME: "datetime",
+  STRING_LIST: "stringList",
+  VERSION: "version",
+  NUMBER: "number",
+  BOOLEAN: "boolean"
+});
 
 // Utilty functions used by exported ascCompareBy and filter functions
 
@@ -21,6 +36,14 @@ const getDateOnly = date => {
 const matchesList = (list, value) =>
   !list?.length ||
   list.map(n => n.toLowerCase()).includes((value || "").toLowerCase());
+
+// Names of the filter-criteria properties that hold the start and end of a
+// date column's range filter, e.g. "dateCreated" -> "startDateCreated" and
+// "endDateCreated".
+export const dateRangePropertyNames = id => {
+  const suffix = id.charAt(0).toUpperCase() + id.slice(1);
+  return { start: "start" + suffix, end: "end" + suffix };
+};
 
 const matchesDateRange = (value, start, end) => {
   if (start && (!value || getDateOnly(value) < getDateOnly(start)))
@@ -243,6 +266,212 @@ export const filter = (p, criteria, calculations, fullTextHeaders) => {
       return colValue.includes(criteria.filterText.toLowerCase());
     });
   }
+
+  return true;
+};
+
+// Intended to be a filter function that handles any of project or account
+// properties used by any of the grids.
+// p is project object, criteria is the criteria array, calculations is the
+// an array of the Program Guidelines Versions, and fullTextHeaders is an
+// array of strings that defines the string-values columns that should be
+// used by the text search feature.
+export const filterUniversal = (
+  p,
+  criteria,
+  calculations,
+  fullTextHeaders,
+  columnsMetaData
+) => {
+  for (const columnMetaData of Object.values(columnsMetaData)) {
+    if (!columnMetaData.popupType) continue; // Skip columns that don't have a popupType defined
+    const propertyName = columnMetaData.id || null;
+    switch (columnMetaData.popupType) {
+      case COLUMN_TYPE.BOOLEAN:
+        // Apply boolean filtering logic
+        if (
+          criteria[propertyName] !== null &&
+          p[propertyName] != criteria[propertyName]
+        )
+          return false;
+        break;
+      case COLUMN_TYPE.VERSION:
+        // Apply calculation version filtering logic
+        if (
+          criteria[propertyName + "List"]?.length > 0 &&
+          !criteria[propertyName + "List"].includes(
+            calculations?.[p[propertyName]]?.version ?? "Beta"
+          )
+        ) {
+          return false;
+        }
+        break;
+      case COLUMN_TYPE.DATETIME: {
+        // Apply date range filtering logic
+        const { start, end } = dateRangePropertyNames(propertyName);
+        if (!matchesDateRange(p[propertyName], criteria[start], criteria[end]))
+          return false;
+        break;
+      }
+      case COLUMN_TYPE.NUMBER:
+        // Apply number filtering logic
+        if (
+          criteria[propertyName + "List"]?.length > 0 &&
+          !criteria[propertyName + "List"].includes(p[propertyName])
+        ) {
+          return false;
+        }
+        break;
+      case COLUMN_TYPE.SHARED:
+        // Apply shared status filtering logic
+        if (
+          criteria[propertyName + "List"]?.length &&
+          !criteria[propertyName + "List"].includes(p[propertyName])
+        ) {
+          return false;
+        }
+        break;
+      case COLUMN_TYPE.STATUS:
+        if (criteria.type === "draft" && p.dateSnapshotted) return false;
+        if (criteria.type === "snapshot" && !p.dateSnapshotted) return false;
+        break;
+      case COLUMN_TYPE.STRING:
+      case COLUMN_TYPE.STRING_LIST:
+      case COLUMN_TYPE.USER:
+        if (!matchesList(criteria[propertyName + "List"], p[propertyName]))
+          return false;
+        break;
+      case COLUMN_TYPE.VISIBILITY:
+        if (
+          (criteria.visibility === "visible" && p.dateHidden) ||
+          (criteria.visibility === "hidden" && !p.dateHidden)
+        ) {
+          return false;
+        }
+        break;
+      default:
+        // Handle other column types if necessary
+        break;
+    }
+  }
+
+  // Full Text Filter - fullTextHeaders are header id strings of properties to
+  // include, which should be strng-valued properties.
+  if (criteria.filterText && criteria.filterText !== "") {
+    return fullTextHeaders.some(id => {
+      let colValue = String(p[id]).toLowerCase();
+      return colValue.includes(criteria.filterText.toLowerCase());
+    });
+  }
+
+  // Date properties that are filtered by whether they are null or not
+  // if (criteria.type === "draft" && p.dateSnapshotted) return false;
+  // if (criteria.type === "snapshot" && !p.dateSnapshotted) return false;
+  // if (criteria.visibility === "visible" && p.dateHidden) return false;
+  // if (criteria.visibility === "hidden" && !p.dateHidden) return false;
+  // if (criteria.sharedList?.length && !criteria.sharedList.includes(p.shared)) {
+  //   return false;
+  // }
+
+  // // String properties that use a Popup allowing multi-selection from a list of strings
+  // // (i.e., headerData dataType property = "string" or "stringList")
+  // if (
+  //   !matchesList(criteria.addressList, p.address) ||
+  //   !matchesList(criteria.adminNotesList, p.adminNotes) ||
+  //   !matchesList(criteria.alternativeList, p.alternative) ||
+  //   !matchesList(criteria.approvalStatusNameList, p.approvalStatusName) ||
+  //   !matchesList(criteria.assigneeList, p.assignee) ||
+  //   !matchesList(criteria.authorList, p.author) ||
+  //   !matchesList(criteria.droNameList, p.droName) ||
+  //   !matchesList(criteria.idFormattedList, p.idFormatted) ||
+  //   !matchesList(criteria.invoiceStatusNameList, p.invoiceStatusName) ||
+  //   !matchesList(criteria.nameList, p.name) ||
+  //   !matchesList(criteria.projectNameList, p.projectName)
+  // ) {
+  //   return false;
+  // }
+
+  // // Normal Date Range Filtering
+  // if (
+  //   !matchesDateRange(
+  //     p.dateCreated,
+  //     criteria.startDateCreated,
+  //     criteria.endDateCreated
+  //   ) ||
+  //   !matchesDateRange(p.dateCoO, criteria.startDateCoO, criteria.endDateCoO) ||
+  //   !matchesDateRange(
+  //     p.dateInvoice,
+  //     criteria.startDateInvoice,
+  //     criteria.endDateInvoice
+  //   ) ||
+  //   !matchesDateRange(
+  //     p.dateModified,
+  //     criteria.startDateModified,
+  //     criteria.endDateModified
+  //   ) ||
+  //   !matchesDateRange(
+  //     p.dateModifiedAdmin,
+  //     criteria.startDateModifiedAdmin,
+  //     criteria.endDateModifiedAdmin
+  //   ) ||
+  //   !matchesDateRange(
+  //     p.dateSnapshotted,
+  //     criteria.startDateSnapshotted,
+  //     criteria.endDateSnapshotted
+  //   ) ||
+  //   !matchesDateRange(
+  //     p.dateStatus,
+  //     criteria.startDateStatus,
+  //     criteria.endDateStatus
+  //   ) ||
+  //   !matchesDateRange(
+  //     p.dateSubmitted,
+  //     criteria.startDateSubmitted,
+  //     criteria.endDateSubmitted
+  //   ) ||
+  //   !matchesDateRange(
+  //     p.dateTrashed,
+  //     criteria.startDateTrashed,
+  //     criteria.endDateTrashed
+  //   )
+  // ) {
+  //   return false;
+  // }
+
+  // // Numeric Properties
+  // if (
+  //   criteria.projectLevelList?.length > 0 &&
+  //   !criteria.projectLevelList.includes(p.projectLevel)
+  // ) {
+  //   return false;
+  // }
+
+  // // Boolean Properties
+  // if (criteria.onHold !== null && p.onHold != criteria.onHold) return false;
+  // if (
+  //   criteria.targetPointsMet !== null &&
+  //   p.targetPointsMet != criteria.targetPointsMet
+  // )
+  //   return false;
+
+  // // Special Case of Program Guidelines Version
+  // if (
+  //   criteria.calculationIdList?.length > 0 &&
+  //   !criteria.calculationIdList.includes(
+  //     calculations?.[p.calculationId]?.version ?? "Beta"
+  //   )
+  // ) {
+  //   return false;
+  // }
+
+  // // Full Text Filter - fullTextHeaders are header id strings of properties to
+  // // include, which should be strng-valued properties.
+  // if (criteria.filterText && criteria.filterText !== "") {
+  //   return fullTextHeaders.some(id => {
+  //     let colValue = String(p[id]).toLowerCase();
+  //     return colValue.includes(criteria.filterText.toLowerCase());
+  //   });
+  // }
 
   return true;
 };

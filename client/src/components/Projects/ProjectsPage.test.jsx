@@ -67,8 +67,6 @@ jest.mock("../../hooks/useCalculator", () => ({
   default: () => [jest.fn(async () => [])]
 }));
 
-jest.mock("./fetchEngineRules", () => jest.fn(() => Promise.resolve([])));
-
 jest.mock("react-to-print", () => ({
   __esModule: true,
   default: jest.fn(),
