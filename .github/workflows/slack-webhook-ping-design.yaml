@@ -32,7 +32,7 @@ jobs:
       - name: Check if issue has UI label and designer
         if: steps.get-issue.outputs.issue_number != ''
         id: check-issue
-        uses: actions/github-script@v6
+        uses: actions/github-script@v9
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
