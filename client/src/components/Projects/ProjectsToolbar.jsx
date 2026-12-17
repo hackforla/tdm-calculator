@@ -37,7 +37,7 @@ const ProjectsToolbar = ({ table, actions, isActiveProjectsTab, children }) => {
       <TableSearchField
         id="filterText"
         label="Search TDM Plans"
-        placeholder="Search by TDM Plan Name, Development Project Name, Address, Alt No., Description"
+        placeholder="Search by TDM Plan Name, Development Project Name, Address, Alternative #, Description"
         value={filterCriteria.filterText}
         onChange={e => handleFilterTextChange(e.target.value)}
         width="40rem"
