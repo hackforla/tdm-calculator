@@ -65,7 +65,7 @@ export const FaqButtonContainer = ({
       {admin && (
         <MdViewModule
           className={classes.faqGripIcon}
-          color={theme.colorGSray}
+          color={theme.colorDarkGray}
         />
       )}
     </div>

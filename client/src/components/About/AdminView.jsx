@@ -92,19 +92,16 @@ const useStyles = createUseStyles({
     padding: "0.75rem",
     borderRadius: "8px",
     border: "1px solid #ddd",
-    backgroundColor: "#f9f9f9",
     minWidth: "48px",
     minHeight: "48px",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
     "&:hover": {
-      backgroundColor: "#e9e9e9",
       borderColor: "#bbb"
     },
     "&:active": {
-      cursor: "grabbing",
-      backgroundColor: "#ddd"
+      cursor: "grabbing"
     }
   },
   cancelButtonContainer: {
@@ -386,7 +383,7 @@ const AdminView = ({ aboutList, setAboutList }) => {
                           className={classes.dragHandle}
                           title="Drag to reorder"
                         >
-                          <MdViewModule color={theme.colorGSray} />
+                          <MdViewModule color={theme.colorDarkGray} />
                         </div>
                       </div>
                     </div>
