@@ -17,7 +17,9 @@ jest.mock("../../../hooks/useSessionStorage", () => {
 
 jest.mock("../../Layout/ContentContainerNoSidebar", () => ({
   __esModule: true,
-  default: ({ children }) => <div data-testid="content-container">{children}</div>
+  default: ({ children }) => (
+    <div data-testid="content-container">{children}</div>
+  )
 }));
 
 jest.mock("../../UI/UniversalSelect", () => ({
@@ -88,8 +90,7 @@ const regularAccount = {
   isSecurityAdmin: false
 };
 
-const NO_MATCH_MESSAGE =
-  "No TDM Plans with that search/filter/sort criteria";
+const NO_MATCH_MESSAGE = "No TDM Plans with that search/filter/sort criteria";
 
 const renderPage = (account = adminAccount) =>
   render(
@@ -284,7 +285,9 @@ describe("SubmissionsPage empty-state hardening", () => {
     expect(screen.queryByText(NO_MATCH_MESSAGE)).not.toBeInTheDocument();
 
     await user.click(screen.getByText("On Hold"));
-    await user.click(screen.getByRole("radio", { name: "Not selected On Hold" }));
+    await user.click(
+      screen.getByRole("radio", { name: "Not selected On Hold" })
+    );
     await user.click(screen.getByRole("button", { name: "Apply" }));
 
     await waitFor(() => {
@@ -310,7 +313,7 @@ describe("SubmissionsPage empty-state hardening", () => {
   });
 });
 const SEARCH_HINT =
-  "Search by TDM Plan Name, Development Project Name, Address, Alt No.";
+  "Search by TDM Plan Name, Development Project Name, Address, Alternative #";
 
 const searchRow = overrides => ({
   ...sampleProject,
