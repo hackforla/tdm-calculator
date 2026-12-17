@@ -635,7 +635,7 @@ const SubmissionsPage = ({ contentContainerRef }) => {
               <TableSearchField
                 id="filterText"
                 label="Search submissions"
-                placeholder="Search by TDM Plan Name, Development Project Name, Address, Alt No."
+                placeholder="Search by TDM Plan Name, Development Project Name, Address, Alternative #"
                 value={filterCriteria.filterText}
                 onChange={e => handleFilterTextChange(e.target.value)}
                 width="38rem"

@@ -87,9 +87,9 @@ export const COLUMNS = {
   },
   alternative: {
     id: "alternative",
-    label: "Alt No.",
+    label: "Alternative #",
     popupType: COLUMN_TYPE.STRING,
-    colWidth: "10rem"
+    colWidth: "12rem"
   },
   author: {
     id: "author",

@@ -51,7 +51,7 @@ const ChecklistContent = () => {
         <ul className={classes.bulletIndent}>
           <li>Name</li>
           <li>Address</li>
-          <li>AIN/APN</li>
+          <li>Assessor Parcel Number (APN/AIN)</li>
         </ul>
       </div>
       <div>
