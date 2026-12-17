@@ -880,7 +880,7 @@ const ProjectsPage = ({ contentContainerRef }) => {
     { id: "address", label: "Address", popupType: "string", colWidth: "20rem" },
     {
       id: "alternative",
-      label: "Alt No.",
+      label: "Alternative #",
       popupType: "string",
       colWidth: "10rem"
     },
@@ -1039,7 +1039,7 @@ const ProjectsPage = ({ contentContainerRef }) => {
             <TableSearchField
               id="filterText"
               label="Search TDM Plans"
-              placeholder="Search by TDM Plan Name, Development Project Name, Address, Alt No., Description"
+              placeholder="Search by TDM Plan Name, Development Project Name, Address, Alternative #, Description"
               value={filterCriteria.filterText}
               onChange={e => handleFilterTextChange(e.target.value)}
               width="40rem"

@@ -310,7 +310,7 @@ describe("SubmissionsPage empty-state hardening", () => {
   });
 });
 const SEARCH_HINT =
-  "Search by TDM Plan Name, Development Project Name, Address, Alt No.";
+  "Search by TDM Plan Name, Development Project Name, Address, Alternative #";
 
 const searchRow = overrides => ({
   ...sampleProject,
@@ -321,12 +321,12 @@ const searchRow = overrides => ({
   ...overrides
 });
 
-describe("SubmissionsPage Alt No. search", () => {
+describe("SubmissionsPage alternative number search", () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
 
-  test("matches Alt No. and still matches plan, project, and address", async () => {
+  test("matches alternative number, plan, project, and address", async () => {
     projectService.getSubmissions.mockResolvedValue({
       data: [
         searchRow({
@@ -390,7 +390,7 @@ describe("SubmissionsPage Alt No. search", () => {
     expect(screen.queryByText("Cedar Court")).not.toBeInTheDocument();
   });
 
-  test("treats a numeric Alt No. as text and ignores a blank one", async () => {
+  test("searches numeric alternatives as text and ignores blank values", async () => {
     projectService.getSubmissions.mockResolvedValue({
       data: [
         searchRow({
