@@ -400,6 +400,11 @@ const putSubmission = async (loginId, item) => {
     request.input("onHold", mssql.Bit, item.onHold);
     request.input("approvalStatusId", mssql.Int, item.approvalStatusId);
     request.input("dateCoO", mssql.DateTime2, item.dateCoO);
+    request.input(
+      "invoiceNumber",
+      mssql.VarChar(50),
+      item.invoiceNumber || null // empty string clears the value
+    );
 
     await request.execute("ProjectSubmission_Update");
   } catch (err) {

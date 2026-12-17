@@ -23,8 +23,15 @@ module.exports = function () {
     : port
       ? `${host}:${port}`
       : host; // default instance and port
+  // flyway:clean drops every object in the database, so it is allowed only
+  // when explicitly opted in, and only in a development environment.
+  const cleanAllowed =
+    process.env.FLYWAY_CLEAN_ENABLED === "true" &&
+    process.env.NODE_ENV === "development" &&
+    process.env.SQL_USER_NAME === "sa";
 
   return {
+    cleanAllowed,
     flywayArgs: {
       url: `jdbc:sqlserver://${origin};databaseName=${databaseName};encrypt=${encrypt}${trustServerCertificate}`,
       locations: `filesystem:${__dirname}/migration`,
@@ -36,7 +43,8 @@ module.exports = function () {
       baselineOnMigrate: true,
       baselineVersion: "0002", // Do not change this baseline version number
       baselineDescription: "setup_db_baseline_data_as_of_07012020",
-      reportEnabled: process.env.TEST_ENV ? false : true
+      reportEnabled: process.env.TEST_ENV ? false : true,
+      cleanDisabled: cleanAllowed ? "false" : "true"
     }
   };
 };

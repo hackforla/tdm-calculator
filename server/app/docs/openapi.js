@@ -314,12 +314,18 @@ const openapiSpec = swaggerJsdoc({
             },
             adminNotes: {
               type: "string"
+            },
+            invoiceNumber: {
+              type: "string",
+              maxLength: 50,
+              nullable: true
             }
           },
           example: {
             id: 101,
             approvalStatus: "Approved",
-            adminNotes: "Submission reviewed."
+            adminNotes: "Submission reviewed.",
+            invoiceNumber: "INV-12345"
           }
         },
         ProjectTotals: {

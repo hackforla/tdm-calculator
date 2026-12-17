@@ -402,6 +402,16 @@ const putSubmission = async (req, res) => {
       .send("Project ID in the request body does not match the URL parameter.");
     return;
   }
+  const { invoiceNumber } = req.body;
+  if (invoiceNumber !== undefined && invoiceNumber !== null) {
+    if (typeof invoiceNumber !== "string" || invoiceNumber.trim().length > 50) {
+      res
+        .status(400)
+        .send("Invoice number must be a string of at most 50 characters.");
+      return;
+    }
+    req.body.invoiceNumber = invoiceNumber.trim();
+  }
   try {
     await projectService.putSubmission(req.user.id, req.body);
     res.sendStatus(204);

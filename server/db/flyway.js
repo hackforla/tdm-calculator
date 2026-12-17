@@ -59,6 +59,12 @@ const getJavaArgs = (installDir, env) => {
 const run = command => {
   const config = require("./flyway-config.js")();
 
+  if (command === "clean" && !config.cleanAllowed) {
+    return fail(
+      "WARNING: flyway:clean is disabled. It drops every object in the database."
+    );
+  }
+
   ensureArtifacts(config, (err, flywayBin) => {
     if (err) {
       return fail(`Unable to download Flyway: ${err.message || err}`);
