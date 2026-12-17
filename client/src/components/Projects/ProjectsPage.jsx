@@ -12,7 +12,7 @@ import useProject from "../../hooks/useProject";
 import ActiveProjectsTab from "./ActiveProjectsTab";
 import DeletedProjectsTab from "./DeletedProjectsTab";
 import useProjectsPageStyles from "./projectsPageStyles";
-import { getProjectShareStatus } from "./projectHelpers";
+import { getProjectShareStatus } from "../UI/ColumnHeaderPopups/projectHelpers";
 import {
   loadViewPreferences,
   saveViewPreferences

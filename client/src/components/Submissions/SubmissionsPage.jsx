@@ -5,9 +5,10 @@ import isEqual from "lodash/isEqual";
 import pick from "lodash/pick";
 import UserContext from "../../contexts/UserContext";
 import CalculationsContext from "../../contexts/CalculationsContext";
+import { COLUMNS } from "../Projects/projectColumns";
 import {
   ascCompareBy,
-  filter as filterProjects,
+  filterUniversal,
   getSortOrdinal
 } from "../UI/ColumnHeaderPopups/Helpers";
 import { Link } from "react-router-dom";
@@ -56,7 +57,8 @@ const DEFAULT_FILTER_CRITERIA = {
   adminNotesList: [],
   startDateModifiedAdmin: null,
   endDateModifiedAdmin: null,
-  onHold: null
+  onHold: null,
+  calculationIdList: []
 };
 
 const useStyles = createUseStyles(theme => ({
@@ -124,9 +126,9 @@ const useStyles = createUseStyles(theme => ({
     alignSelf: "center"
   },
   table: {
-    // minWidth: "150rem",
-    width: "100%"
-    // tableLayout: "fixed"
+    minWidth: "180rem",
+    width: "100%",
+    tableLayout: "fixed"
   },
   tr: {
     margin: "0.5em"
@@ -217,6 +219,7 @@ const useStyles = createUseStyles(theme => ({
 const SubmissionsPage = ({ contentContainerRef }) => {
   const theme = useTheme();
   const classes = useStyles(theme);
+
   const userContext = useContext(UserContext);
   const calculations = useContext(CalculationsContext);
   const loggedInUserName = `${userContext?.account?.lastName}, ${userContext?.account?.firstName}`;
@@ -384,7 +387,8 @@ const SubmissionsPage = ({ contentContainerRef }) => {
   const fullTextHeaders = ["name", "projectName", "address", "alternative"];
 
   const filter = (p, criteria) =>
-    filterProjects(p, criteria, calculations, fullTextHeaders);
+    filterUniversal(p, criteria, calculations, fullTextHeaders, headerData);
+  // filterProjects(p, criteria, calculations, fullTextHeaders);
 
   const resetFiltersSort = () => {
     setFilter(DEFAULT_FILTER_CRITERIA);
@@ -393,119 +397,142 @@ const SubmissionsPage = ({ contentContainerRef }) => {
   };
 
   const headerData = [
-    {
-      id: "idFormatted",
-      label: "ID",
-      popupType: "string",
-      colWidth: "116px"
-    },
-    {
-      id: "name",
-      label: "TDM Plan Name",
-      popupType: "string",
-      colWidth: "206px"
-    },
-    {
-      id: "projectName",
-      label: "Development Project Name",
-      popupType: "string",
-      colWidth: "206px"
-    },
-    {
-      id: "address",
-      label: "Address",
-      popupType: "string",
-      colWidth: "250px"
-    },
-    {
-      id: "alternative",
-      label: "Alt No.",
-      popupType: "string",
-      colWidth: "10rem"
-    },
-    {
-      id: "dateCreated",
-      label: "Created On",
-      popupType: "datetime",
-      startDatePropertyName: "startDateCreated",
-      endDatePropertyName: "endDateCreated",
-      colWidth: "10rem"
-    },
-    {
-      id: "dateModified",
-      label: "Last Saved",
-      popupType: "datetime",
-      startDatePropertyName: "startDateModified",
-      endDatePropertyName: "endDateModified",
-      colWidth: "10rem"
-    },
-    {
-      id: "dateSubmitted",
-      label: "Date Submitted",
-      popupType: "datetime",
-      startDatePropertyName: "startDateSubmitted",
-      endDatePropertyName: "endDateSubmitted",
-      colWidth: "160px"
-    },
-    {
-      id: "dateStatus",
-      label: "Status Updated",
-      popupType: "datetime",
-      startDatePropertyName: "startDateStatus",
-      endDatePropertyName: "endDateStatus",
-      colWidth: "160px"
-    },
-    {
-      id: "projectLevel",
-      label: "Level",
-      popupType: "number",
-      colWidth: "96px"
-    },
-    { id: "droName", label: "DRO", popupType: "stringList", colWidth: "160px" },
-    {
-      id: "assignee",
-      label: "Staff Assigned",
-      popupType: "user",
-      colWidth: "224px"
-    },
-    {
-      id: "dateAssigned",
-      label: "Assigned Date",
-      popupType: "datetime",
-      startDatePropertyName: "startDateAssigned",
-      endDatePropertyName: "endDateAssigned",
-      colWidth: "160px"
-    },
-    {
-      id: "invoiceStatusName",
-      label: "Invoice Status",
-      popupType: "stringList",
-      colWidth: "160px"
-    },
-    {
-      id: "dateInvoicePaid",
-      label: "Invoice Paid Date",
-      popupType: "datetime",
-      startDatePropertyName: "startDateInvoicePaid",
-      endDatePropertyName: "endDateInvoicePaid",
-      colWidth: "160px"
-    },
-    { id: "onHold", label: "On Hold", popupType: "boolean", colWidth: "113px" },
-    {
-      id: "approvalStatusName",
-      label: "Submission Status",
-      popupType: "stringList",
-      colWidth: "240px"
-    },
-    {
-      id: "dateCoO",
-      label: "CofO Date",
-      popupType: "datetime",
-      startDatePropertyName: "startDateCoO",
-      endDatePropertyName: "endDateCoO",
-      colWidth: "160px"
-    }
+    COLUMNS.id,
+    COLUMNS.name,
+    COLUMNS.projectName,
+    COLUMNS.address,
+    COLUMNS.alternative,
+    COLUMNS.dateCreated,
+    COLUMNS.dateModified,
+    COLUMNS.dateSubmitted,
+    COLUMNS.dateStatus,
+    COLUMNS.projectLevel,
+    COLUMNS.droName,
+    COLUMNS.assignee,
+    COLUMNS.dateAssigned,
+    COLUMNS.invoiceStatusName,
+    COLUMNS.dateInvoicePaid,
+    COLUMNS.onHold,
+    COLUMNS.approvalStatusName,
+    COLUMNS.dateCoO,
+    COLUMNS.calculationId,
+    COLUMNS.contextMenu
   ];
+
+  // const headerData = [
+  //   {
+  //     id: "idFormatted",
+  //     label: "ID",
+  //     popupType: "string",
+  //     colWidth: "116px"
+  //   },
+  //   {
+  //     id: "name",
+  //     label: "TDM Plan Name",
+  //     popupType: "string",
+  //     colWidth: "206px"
+  //   },
+  //   {
+  //     id: "projectName",
+  //     label: "Development Project Name",
+  //     popupType: "string",
+  //     colWidth: "206px"
+  //   },
+  //   {
+  //     id: "address",
+  //     label: "Address",
+  //     popupType: "string",
+  //     colWidth: "250px"
+  //   },
+  //   {
+  //     id: "alternative",
+  //     label: "Alt No.",
+  //     popupType: "string",
+  //     colWidth: "10rem"
+  //   },
+  //   {
+  //     id: "dateCreated",
+  //     label: "Created On",
+  //     popupType: "datetime",
+  //     startDatePropertyName: "startDateCreated",
+  //     endDatePropertyName: "endDateCreated",
+  //     colWidth: "10rem"
+  //   },
+  //   {
+  //     id: "dateModified",
+  //     label: "Last Saved",
+  //     popupType: "datetime",
+  //     startDatePropertyName: "startDateModified",
+  //     endDatePropertyName: "endDateModified",
+  //     colWidth: "10rem"
+  //   },
+  //   {
+  //     id: "dateSubmitted",
+  //     label: "Date Submitted",
+  //     popupType: "datetime",
+  //     startDatePropertyName: "startDateSubmitted",
+  //     endDatePropertyName: "endDateSubmitted",
+  //     colWidth: "160px"
+  //   },
+  //   {
+  //     id: "dateStatus",
+  //     label: "Status Updated",
+  //     popupType: "datetime",
+  //     startDatePropertyName: "startDateStatus",
+  //     endDatePropertyName: "endDateStatus",
+  //     colWidth: "160px"
+  //   },
+  //   {
+  //     id: "projectLevel",
+  //     label: "Level",
+  //     popupType: "number",
+  //     colWidth: "96px"
+  //   },
+  //   { id: "droName", label: "DRO", popupType: "stringList", colWidth: "160px" },
+  //   {
+  //     id: "assignee",
+  //     label: "Staff Assigned",
+  //     popupType: "user",
+  //     colWidth: "224px"
+  //   },
+  //   {
+  //     id: "dateAssigned",
+  //     label: "Assigned Date",
+  //     popupType: "datetime",
+  //     startDatePropertyName: "startDateAssigned",
+  //     endDatePropertyName: "endDateAssigned",
+  //     colWidth: "160px"
+  //   },
+  //   {
+  //     id: "invoiceStatusName",
+  //     label: "Invoice Status",
+  //     popupType: "stringList",
+  //     colWidth: "160px"
+  //   },
+  //   {
+  //     id: "dateInvoicePaid",
+  //     label: "Invoice Paid Date",
+  //     popupType: "datetime",
+  //     startDatePropertyName: "startDateInvoicePaid",
+  //     endDatePropertyName: "endDateInvoicePaid",
+  //     colWidth: "160px"
+  //   },
+  //   { id: "onHold", label: "On Hold", popupType: "boolean", colWidth: "113px" },
+  //   {
+  //     id: "approvalStatusName",
+  //     label: "Submission Status",
+  //     popupType: "stringList",
+  //     colWidth: "240px"
+  //   },
+  //   {
+  //     id: "dateCoO",
+  //     label: "CofO Date",
+  //     popupType: "datetime",
+  //     startDatePropertyName: "startDateCoO",
+  //     endDatePropertyName: "endDateCoO",
+  //     colWidth: "160px"
+  //   }
+  // ];
 
   const indexOfLastPost = currentPage * projectsPerPage;
   const indexOfFirstPost = indexOfLastPost - projectsPerPage;
@@ -647,7 +674,7 @@ const SubmissionsPage = ({ contentContainerRef }) => {
                 >
                   <colgroup>
                     {headerData.map(h => (
-                      <col key={h.id} width={h.colWidth} />
+                      <col key={h.id} style={{ width: h.colWidth }} />
                     ))}
                   </colgroup>
                   <thead className={classes.thead}>
@@ -675,6 +702,7 @@ const SubmissionsPage = ({ contentContainerRef }) => {
                               setCheckedProjectIds={null}
                               setSelectAllChecked={null}
                               droOptions={null}
+                              calculations={calculations}
                             />
                           </th>
                         );
@@ -718,6 +746,10 @@ const SubmissionsPage = ({ contentContainerRef }) => {
                             </Td>
                             <Td>{project.approvalStatusName}</Td>
                             <Td>{formatDate(project.dateCoO)}</Td>
+                            <Td align="center">
+                              {calculations?.[project.calculationId]?.version ||
+                                "Beta"}
+                            </Td>
                           </tr>
                         ))
                       : null}

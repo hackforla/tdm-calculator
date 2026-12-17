@@ -68,22 +68,22 @@ const useProjectsPageStyles = createUseStyles(theme => ({
     marginRight: "0.5rem"
   },
   tableAdmin: {
-    minWidth: "145rem",
+    minWidth: "195rem",
     width: "100%",
     tableLayout: "fixed"
   },
   tableDeleted: {
-    minWidth: "127rem",
+    minWidth: "170rem",
     width: "100%",
     tableLayout: "fixed"
   },
   tableAdminDeleted: {
-    minWidth: "152rem",
+    minWidth: "175rem",
     width: "100%",
     tableLayout: "fixed"
   },
   table: {
-    minWidth: "120rem",
+    minWidth: "170rem",
     width: "100%",
     tableLayout: "fixed"
   },

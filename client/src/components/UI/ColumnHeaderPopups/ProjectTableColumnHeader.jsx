@@ -5,8 +5,7 @@ import {
   MdOutlineSwitchRight,
   MdOutlineSwitchLeft
 } from "react-icons/md";
-import { COLUMN_TYPE } from "../../Projects/projectColumns";
-import { dateRangePropertyNames } from "./Helpers";
+import { COLUMN_TYPE, dateRangePropertyNames } from "./Helpers";
 import { createUseStyles } from "react-jss";
 import { Popover } from "react-tiny-popover";
 import DatePopup from "./DatePopup";

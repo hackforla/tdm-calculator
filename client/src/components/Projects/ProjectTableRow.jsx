@@ -182,6 +182,7 @@ const ProjectTableRow = ({
   const theme = useTheme();
   const classes = useStyles(theme);
   const userContext = useContext(UserContext);
+
   const loginId = userContext?.account?.id;
   const isAdmin = userContext?.account?.isAdmin || false;
   const [calculate] = useCalculator();
@@ -357,7 +358,7 @@ const ProjectTableRow = ({
                 color: daysUntilPermanentDeletion <= 7 ? "red" : "gray"
               }}
             >
-              (
+              &ensp;(
               {daysUntilPermanentDeletion >= 1
                 ? `${Math.floor(daysUntilPermanentDeletion)} days`
                 : "<1 day"}
@@ -485,7 +486,7 @@ const ProjectTableRow = ({
           </span>
         </Td>
       )}
-      {isAdmin && (
+      {isAdmin ? (
         <Td>
           <span
             onClick={() => {
@@ -504,7 +505,7 @@ const ProjectTableRow = ({
                 : { marginLeft: "2rem" }
             }
           >
-            {calculations[project.calculationId].version || "Beta"}{" "}
+            {calculations?.[project.calculationId]?.version || "Beta"}{" "}
             {project.dateInvoicePaid || project.isCalculationIdOverride ? (
               <MdLockOutline
                 alt={`Program Guidelines Version is Locked`}
@@ -525,6 +526,12 @@ const ProjectTableRow = ({
             project={project}
             droOptions={droOptions}
           />
+        </Td>
+      ) : (
+        <Td>
+          <span>
+            {calculations?.[project.calculationId]?.version || "Beta"}
+          </span>
         </Td>
       )}
       <td className={classes.actionIcons}>

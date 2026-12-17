@@ -78,7 +78,7 @@ const ProjectsTable = ({
                     criterion => criterion.field === header.id
                   );
                   return (
-                    <th key={header.id}>
+                    <th key={header.id} style={{ width: header.colWidth }}>
                       <ProjectTableColumnHeader
                         projects={tabProjects}
                         filter={filter}

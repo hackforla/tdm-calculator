@@ -39,7 +39,7 @@ import RouteErrorBoundary from "./components/ErrorBoundary";
 import Offline from "./components/Offline";
 import Logout from "./components/Authorization/Logout";
 import SubmissionsPage from "./components/Submissions/SubmissionsPage";
-import ManageSubmissionsPage from "./components/Submissions/ManageSubmissionsPage";
+import ManageSubmissionsPage from "./components/ManageSubmissions/ManageSubmissionsPage";
 import { getConfigs } from "./helpers/Config";
 import { getCalculations } from "./helpers/Calculations";
 

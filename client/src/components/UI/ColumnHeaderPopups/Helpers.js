@@ -1,8 +1,22 @@
-import { SHARING_STATUS } from "../../Projects/projectHelpers";
-import { COLUMN_TYPE } from "../../Projects/projectColumns";
+import { SHARING_STATUS } from "./projectHelpers";
 
 // Helper functions that implement application-wide sortign and filtering
 // for TDM Plan and/or login account properties throughout the application.
+
+// Column popupType values: which filter/sort popup a grid column shows,
+// and how filterUniversal filters by it.
+export const COLUMN_TYPE = Object.freeze({
+  VISIBILITY: "visibility",
+  STATUS: "status",
+  SHARED: "shared",
+  STRING: "string",
+  USER: "user",
+  DATETIME: "datetime",
+  STRING_LIST: "stringList",
+  VERSION: "version",
+  NUMBER: "number",
+  BOOLEAN: "boolean"
+});
 
 // Utilty functions used by exported ascCompareBy and filter functions
 

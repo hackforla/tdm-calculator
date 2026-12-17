@@ -3,7 +3,10 @@ import PropTypes from "prop-types";
 import { MdAdd, MdOutlinePeopleAlt } from "react-icons/md";
 import { Tooltip } from "react-tooltip";
 import { createUseStyles, useTheme } from "react-jss";
-import { getProjectShareStatus, SHARING_STATUS } from "./projectHelpers";
+import {
+  getProjectShareStatus,
+  SHARING_STATUS
+} from "../UI/ColumnHeaderPopups/projectHelpers";
 
 const useStyles = createUseStyles(theme => ({
   icon: {
