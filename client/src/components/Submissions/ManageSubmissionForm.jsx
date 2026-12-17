@@ -7,6 +7,11 @@ import DatePicker from "react-datepicker";
 import * as Yup from "yup";
 import * as projectService from "../../services/project.service";
 import { toDate, formatDate } from "../../helpers/util";
+import {
+  endOfToday,
+  isAfterToday,
+  LIMITED_SUBMISSION_DATE_FIELDS
+} from "../../helpers/submissionDates";
 import useToast from "../../contexts/Toast/useToast";
 
 import Button from "../Button/Button";
@@ -164,10 +169,15 @@ const ManageSubmissionForm = ({ onClose, project, assigneeList }) => {
   });
 
   const handleDateChange = (date, name) => {
+    if (LIMITED_SUBMISSION_DATE_FIELDS.includes(name) && isAfterToday(date)) {
+      return;
+    }
     const fakeEventTarget = { value: date, name: name };
     const fakeEvent = { target: fakeEventTarget };
     formik.handleChange(fakeEvent);
   };
+
+  const maxSubmissionDate = endOfToday();
 
   return (
     <div className={classes.container}>
@@ -243,6 +253,7 @@ const ManageSubmissionForm = ({ onClose, project, assigneeList }) => {
                   onChange={dt => {
                     handleDateChange(dt, "dateAssigned");
                   }}
+                  maxDate={maxSubmissionDate}
                   dateFormat="yyyy-MM-dd"
                   className={classes.datepicker}
                   popperPlacement="top-end"
@@ -274,6 +285,7 @@ const ManageSubmissionForm = ({ onClose, project, assigneeList }) => {
                   onChange={dt => {
                     handleDateChange(dt, "dateInvoicePaid");
                   }}
+                  maxDate={maxSubmissionDate}
                   dateFormat="yyyy-MM-dd"
                   className={classes.datepicker}
                   popperPlacement="top-end"
@@ -315,6 +327,7 @@ const ManageSubmissionForm = ({ onClose, project, assigneeList }) => {
                   onChange={dt => {
                     handleDateChange(dt, "dateCoO");
                   }}
+                  maxDate={maxSubmissionDate}
                   dateFormat="yyyy-MM-dd"
                   className={classes.datepicker}
                   popperPlacement="top-end"
