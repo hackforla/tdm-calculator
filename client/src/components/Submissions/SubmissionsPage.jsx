@@ -7,7 +7,7 @@ import UserContext from "../../contexts/UserContext";
 import CalculationsContext from "../../contexts/CalculationsContext";
 import { COLUMNS } from "../Projects/projectColumns";
 import {
-  ascCompareBy,
+  ascCompareByUniversal,
   filterUniversal,
   getSortOrdinal
 } from "../UI/ColumnHeaderPopups/Helpers";
@@ -339,33 +339,26 @@ const SubmissionsPage = ({ contentContainerRef }) => {
 
   const getComparator = (order, orderBy) => {
     return (a, b) => {
-      const result = ascCompareBy(a, b, orderBy, calculations);
-
-      if (orderBy === "calculationId") {
-        return order === "asc" ? -result : result;
-      }
+      const result = ascCompareByUniversal(
+        a,
+        b,
+        orderBy,
+        calculations,
+        columnMetaData
+      );
 
       return order === "asc" ? result : -result;
     };
   };
 
-  const setSort = (orderBy, order, isStatus = false) => {
+  const setSort = (orderBy, order) => {
     // If already sorted by the orderBy field, remove that entry from the
     // sort array first
-    let newSortCriteria = [];
-    if (isStatus) {
-      newSortCriteria = sortCriteria.filter(
-        c => c.field != "dateSnapshotted" && c.field != "dateTrashed"
-      );
-      newSortCriteria.push({ field: "dateTrashed", direction: order });
-      newSortCriteria.push({ field: "dateSnapshotted", direction: order });
-    } else {
-      newSortCriteria = sortCriteria.filter(c => c.field != orderBy);
-      if (order !== null) {
-        // if order === null, removing this property from sort criteria,
-        // otherwise, adding the new sort criteria
-        newSortCriteria.push({ field: orderBy, direction: order });
-      }
+    const newSortCriteria = sortCriteria.filter(c => c.field != orderBy);
+    if (order !== null) {
+      // if order === null, removing this property from sort criteria,
+      // otherwise, adding the new sort criteria
+      newSortCriteria.push({ field: orderBy, direction: order });
     }
 
     // save to local storagr
@@ -387,7 +380,7 @@ const SubmissionsPage = ({ contentContainerRef }) => {
   const fullTextHeaders = ["name", "projectName", "address", "alternative"];
 
   const filter = (p, criteria) =>
-    filterUniversal(p, criteria, calculations, fullTextHeaders, headerData);
+    filterUniversal(p, criteria, calculations, fullTextHeaders, columnMetaData);
   // filterProjects(p, criteria, calculations, fullTextHeaders);
 
   const resetFiltersSort = () => {
@@ -396,7 +389,7 @@ const SubmissionsPage = ({ contentContainerRef }) => {
     setSortCriteria(DEFAULT_SORT_CRITERIA);
   };
 
-  const headerData = [
+  const columnMetaData = [
     COLUMNS.id,
     COLUMNS.name,
     COLUMNS.projectName,
@@ -418,121 +411,6 @@ const SubmissionsPage = ({ contentContainerRef }) => {
     COLUMNS.calculationId,
     COLUMNS.contextMenu
   ];
-
-  // const headerData = [
-  //   {
-  //     id: "idFormatted",
-  //     label: "ID",
-  //     popupType: "string",
-  //     colWidth: "116px"
-  //   },
-  //   {
-  //     id: "name",
-  //     label: "TDM Plan Name",
-  //     popupType: "string",
-  //     colWidth: "206px"
-  //   },
-  //   {
-  //     id: "projectName",
-  //     label: "Development Project Name",
-  //     popupType: "string",
-  //     colWidth: "206px"
-  //   },
-  //   {
-  //     id: "address",
-  //     label: "Address",
-  //     popupType: "string",
-  //     colWidth: "250px"
-  //   },
-  //   {
-  //     id: "alternative",
-  //     label: "Alt No.",
-  //     popupType: "string",
-  //     colWidth: "10rem"
-  //   },
-  //   {
-  //     id: "dateCreated",
-  //     label: "Created On",
-  //     popupType: "datetime",
-  //     startDatePropertyName: "startDateCreated",
-  //     endDatePropertyName: "endDateCreated",
-  //     colWidth: "10rem"
-  //   },
-  //   {
-  //     id: "dateModified",
-  //     label: "Last Saved",
-  //     popupType: "datetime",
-  //     startDatePropertyName: "startDateModified",
-  //     endDatePropertyName: "endDateModified",
-  //     colWidth: "10rem"
-  //   },
-  //   {
-  //     id: "dateSubmitted",
-  //     label: "Date Submitted",
-  //     popupType: "datetime",
-  //     startDatePropertyName: "startDateSubmitted",
-  //     endDatePropertyName: "endDateSubmitted",
-  //     colWidth: "160px"
-  //   },
-  //   {
-  //     id: "dateStatus",
-  //     label: "Status Updated",
-  //     popupType: "datetime",
-  //     startDatePropertyName: "startDateStatus",
-  //     endDatePropertyName: "endDateStatus",
-  //     colWidth: "160px"
-  //   },
-  //   {
-  //     id: "projectLevel",
-  //     label: "Level",
-  //     popupType: "number",
-  //     colWidth: "96px"
-  //   },
-  //   { id: "droName", label: "DRO", popupType: "stringList", colWidth: "160px" },
-  //   {
-  //     id: "assignee",
-  //     label: "Staff Assigned",
-  //     popupType: "user",
-  //     colWidth: "224px"
-  //   },
-  //   {
-  //     id: "dateAssigned",
-  //     label: "Assigned Date",
-  //     popupType: "datetime",
-  //     startDatePropertyName: "startDateAssigned",
-  //     endDatePropertyName: "endDateAssigned",
-  //     colWidth: "160px"
-  //   },
-  //   {
-  //     id: "invoiceStatusName",
-  //     label: "Invoice Status",
-  //     popupType: "stringList",
-  //     colWidth: "160px"
-  //   },
-  //   {
-  //     id: "dateInvoicePaid",
-  //     label: "Invoice Paid Date",
-  //     popupType: "datetime",
-  //     startDatePropertyName: "startDateInvoicePaid",
-  //     endDatePropertyName: "endDateInvoicePaid",
-  //     colWidth: "160px"
-  //   },
-  //   { id: "onHold", label: "On Hold", popupType: "boolean", colWidth: "113px" },
-  //   {
-  //     id: "approvalStatusName",
-  //     label: "Submission Status",
-  //     popupType: "stringList",
-  //     colWidth: "240px"
-  //   },
-  //   {
-  //     id: "dateCoO",
-  //     label: "CofO Date",
-  //     popupType: "datetime",
-  //     startDatePropertyName: "startDateCoO",
-  //     endDatePropertyName: "endDateCoO",
-  //     colWidth: "160px"
-  //   }
-  // ];
 
   const indexOfLastPost = currentPage * projectsPerPage;
   const indexOfFirstPost = indexOfLastPost - projectsPerPage;
@@ -673,13 +551,13 @@ const SubmissionsPage = ({ contentContainerRef }) => {
                   }
                 >
                   <colgroup>
-                    {headerData.map(h => (
+                    {columnMetaData.map(h => (
                       <col key={h.id} style={{ width: h.colWidth }} />
                     ))}
                   </colgroup>
                   <thead className={classes.thead}>
                     <tr className={classes.tr}>
-                      {headerData.map(header => {
+                      {columnMetaData.map(header => {
                         return (
                           <th key={header.id} className={classes.stickyTh}>
                             <ProjectTableColumnHeader

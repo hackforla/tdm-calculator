@@ -12,9 +12,10 @@ import TableSearchField from "../UI/TableSearchField";
 import ContentContainerNoSidebar from "../Layout/ContentContainerNoSidebar";
 import * as projectService from "../../services/project.service";
 import * as accountService from "../../services/account.service";
+import { COLUMNS } from "../Projects/projectColumns";
 import {
-  ascCompareBy,
-  filter as filterProjects,
+  ascCompareByUniversal,
+  filterUniversal,
   getSortOrdinal
 } from "../UI/ColumnHeaderPopups/Helpers";
 
@@ -89,7 +90,7 @@ const useStyles = createUseStyles(theme => ({
     tableLayout: "fixed"
   },
   table: {
-    minWidth: "110rem",
+    minWidth: "300rem",
     width: "100%",
     tableLayout: "fixed"
   },
@@ -299,33 +300,26 @@ const ManageSubmissions = ({ contentContainerRef }) => {
 
   const getComparator = (order, orderBy) => {
     return (a, b) => {
-      const result = ascCompareBy(a, b, orderBy, calculations);
-
-      if (orderBy === "calculationId") {
-        return order === "asc" ? -result : result;
-      }
+      const result = ascCompareByUniversal(
+        a,
+        b,
+        orderBy,
+        calculations,
+        columnMetaData
+      );
 
       return order === "asc" ? result : -result;
     };
   };
 
-  const setSort = (orderBy, order, isStatus = false) => {
+  const setSort = (orderBy, order) => {
     // If already sorted by the orderBy field, remove that entry from the
     // sort array first
-    let newSortCriteria = [];
-    if (isStatus) {
-      newSortCriteria = sortCriteria.filter(
-        c => c.field != "dateSnapshotted" && c.field != "dateTrashed"
-      );
-      newSortCriteria.push({ field: "dateTrashed", direction: order });
-      newSortCriteria.push({ field: "dateSnapshotted", direction: order });
-    } else {
-      newSortCriteria = sortCriteria.filter(c => c.field != orderBy);
-      if (order !== null) {
-        // if order === null, removing this property from sort criteria,
-        // otherwise, adding the new sort criteria
-        newSortCriteria.push({ field: orderBy, direction: order });
-      }
+    const newSortCriteria = sortCriteria.filter(c => c.field != orderBy);
+    if (order !== null) {
+      // if order === null, removing this property from sort criteria,
+      // otherwise, adding the new sort criteria
+      newSortCriteria.push({ field: orderBy, direction: order });
     }
 
     // save to local storagr
@@ -347,7 +341,7 @@ const ManageSubmissions = ({ contentContainerRef }) => {
   const fullTextHeaders = ["name", "projectName", "author", "assignee"];
 
   const filter = (p, criteria) =>
-    filterProjects(p, criteria, calculations, fullTextHeaders);
+    filterUniversal(p, criteria, calculations, fullTextHeaders, columnMetaData);
 
   const resetFiltersSort = () => {
     setFilter(DEFAULT_FILTER_CRITERIA);
@@ -369,119 +363,26 @@ const ManageSubmissions = ({ contentContainerRef }) => {
     );
   };
 
-  const headerData = [
-    {
-      id: "contextMenu",
-      label: "",
-      colWidth: "3rem"
-    },
-    {
-      id: "editIcon",
-      label: "",
-      colWidth: "3rem"
-    },
-    {
-      id: "idFormatted",
-      label: "ID",
-      popupType: "string",
-      colWidth: "8rem"
-    },
-    {
-      id: "name",
-      label: "TDM Plan Name",
-      popupType: "string",
-      colWidth: "22rem"
-    },
-    {
-      id: "projectName",
-      label: "Development Project Name",
-      popupType: "string",
-      colWidth: "22rem"
-    },
-    {
-      id: "author",
-      label: "Created By",
-      popupType: "user",
-      colWidth: "15rem"
-    },
-    {
-      id: "projectLevel",
-      label: "Level",
-      popupType: "number",
-      colWidth: "9rem"
-    },
-    { id: "droName", label: "DRO", popupType: "stringList", colWidth: "10rem" },
-    {
-      id: "dateSubmitted",
-      label: "Submitted",
-      popupType: "datetime",
-      startDatePropertyName: "startDateSubmitted",
-      endDatePropertyName: "endDateSubmitted",
-      colWidth: "12rem"
-    },
-    {
-      id: "assignee",
-      label: "Staff Assigned",
-      popupType: "user",
-      colWidth: "16rem"
-    },
-    {
-      id: "dateAssigned",
-      label: "Assigned",
-      popupType: "datetime",
-      startDatePropertyName: "startDateAssigned",
-      endDatePropertyName: "endDateAssigned",
-      colWidth: "10rem"
-    },
-    {
-      id: "invoiceStatusName",
-      label: "Invoice Status",
-      popupType: "stringList",
-      colWidth: "10rem"
-    },
-    {
-      id: "dateInvoicePaid",
-      label: "Invoice Paid",
-      popupType: "datetime",
-      startDatePropertyName: "startDateInvoicePaid",
-      endDatePropertyName: "endDateInvoicePaid",
-      colWidth: "10rem"
-    },
-    { id: "onHold", label: "On Hold", popupType: "boolean", colWidth: "8rem" },
-    {
-      id: "approvalStatusName",
-      label: "Submission Status",
-      popupType: "stringList",
-      colWidth: "12rem"
-    },
-    {
-      id: "adminNotes",
-      label: "Admin Notes",
-      popupType: "string",
-      colWidth: "10rem"
-    },
-    {
-      id: "dateCoO",
-      label: "C of O",
-      popupType: "datetime",
-      startDatePropertyName: "startDateCoO",
-      endDatePropertyName: "endDateCoO",
-      colWidth: "12rem"
-    },
-    {
-      id: "calculationId",
-      label: "Guidelines Version",
-      popupType: "version",
-      colWidth: "12rem"
-    },
-    {
-      id: "targetPointsMet",
-      label: "Target Points",
-      popupType: "boolean",
-      colWidth: "10rem",
-      trueLabel: "Target Points Met",
-      falseLabel: "Target Points Not Met"
-    }
+  const columnMetaData = [
+    COLUMNS.contextMenu,
+    COLUMNS.editIcon,
+    COLUMNS.id,
+    COLUMNS.name,
+    COLUMNS.projectName,
+    COLUMNS.author,
+    COLUMNS.projectLevel,
+    COLUMNS.droName,
+    COLUMNS.dateSubmitted,
+    COLUMNS.assignee,
+    COLUMNS.dateAssigned,
+    COLUMNS.invoiceStatusName,
+    COLUMNS.dateInvoicePaid,
+    COLUMNS.onHold,
+    COLUMNS.approvalStatusName,
+    COLUMNS.adminNotes,
+    COLUMNS.dateCoO,
+    COLUMNS.calculationId,
+    COLUMNS.targetPointsMet
   ];
 
   const indexOfLastPost = currentPage * projectsPerPage;
@@ -581,13 +482,13 @@ const ManageSubmissions = ({ contentContainerRef }) => {
                 }
               >
                 <colgroup>
-                  {headerData.map(h => (
+                  {columnMetaData.map(h => (
                     <col key={h.id} width={h.colWidth} />
                   ))}
                 </colgroup>
                 <thead className={classes.thead}>
                   <tr className={classes.tr}>
-                    {headerData.map(header => {
+                    {columnMetaData.map(header => {
                       return (
                         <th className={classes.stickyTh} key={header.id}>
                           <ProjectTableColumnHeader

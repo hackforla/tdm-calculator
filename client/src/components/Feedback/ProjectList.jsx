@@ -3,8 +3,9 @@ import PropTypes from "prop-types";
 import { createUseStyles, useTheme } from "react-jss";
 import { formatDatetime, formatId } from "../../helpers/util";
 import {
-  ascCompareBy,
-  filter,
+  ascCompareByUniversal,
+  COLUMN_TYPE,
+  filterUniversal,
   getSortOrdinal
 } from "../UI/ColumnHeaderPopups/Helpers";
 import ProjectTableColumnHeader from "../UI/ColumnHeaderPopups/ProjectTableColumnHeader";
@@ -83,10 +84,62 @@ const getAddress = formInputs => {
   }
 };
 
+// The table's filterable, sortable columns (all but the select-all checkbox).
+// Filtering and sorting use them as column metadata.
+const DATA_COLUMNS = [
+  {
+    id: "idFormatted",
+    label: "ID",
+    popupType: COLUMN_TYPE.STRING,
+    colWidth: "8rem"
+  },
+  {
+    id: "name",
+    label: "TDM Plan",
+    popupType: COLUMN_TYPE.STRING,
+    colWidth: "16rem"
+  },
+  {
+    id: "projectName",
+    label: "Development Project Name",
+    popupType: COLUMN_TYPE.STRING,
+    colWidth: "16rem"
+  },
+  {
+    id: "address",
+    label: "Address",
+    popupType: COLUMN_TYPE.STRING,
+    colWidth: "18rem"
+  },
+  {
+    id: "dateCreated",
+    label: "Created On",
+    popupType: COLUMN_TYPE.DATETIME,
+    colWidth: "12rem"
+  },
+  {
+    id: "dateModified",
+    label: "Last Saved",
+    popupType: COLUMN_TYPE.DATETIME,
+    colWidth: "12rem"
+  },
+  {
+    id: "dateSubmitted",
+    label: "Submitted",
+    popupType: COLUMN_TYPE.DATETIME,
+    colWidth: "12rem"
+  }
+];
+
+// This list has no search box and no guidelines version column, so there are
+// no full-text columns and no calculations.
+const filterProjects = (p, criteria) =>
+  filterUniversal(p, criteria, null, [], DATA_COLUMNS);
+
 const getComparator = (order, orderBy) => {
   return order === "asc"
-    ? (a, b) => ascCompareBy(a, b, orderBy)
-    : (a, b) => -ascCompareBy(a, b, orderBy);
+    ? (a, b) => ascCompareByUniversal(a, b, orderBy, null, DATA_COLUMNS)
+    : (a, b) => -ascCompareByUniversal(a, b, orderBy, null, DATA_COLUMNS);
 };
 
 const ProjectsList = ({
@@ -110,7 +163,7 @@ const ProjectsList = ({
   );
 
   const sortedProjects = augmentedProjects.filter(p =>
-    filter(p, filterCriteria)
+    filterProjects(p, filterCriteria)
   );
   for (let i = 0; i < sortCriteria.length; i++) {
     sortedProjects.sort(
@@ -171,54 +224,7 @@ const ProjectsList = ({
       ),
       colWidth: "3rem"
     },
-    {
-      id: "idFormatted",
-      label: "ID",
-      popupType: "string",
-      colWidth: "8rem"
-    },
-    {
-      id: "name",
-      label: "TDM Plan",
-      popupType: "string",
-      colWidth: "16rem"
-    },
-    {
-      id: "projectName",
-      label: "Development Project Name",
-      popupType: "string",
-      colWidth: "16rem"
-    },
-    {
-      id: "address",
-      label: "Address",
-      popupType: "string",
-      colWidth: "18rem"
-    },
-    {
-      id: "dateCreated",
-      label: "Created On",
-      popupType: "datetime",
-      startDatePropertyName: "startDateCreated",
-      endDatePropertyName: "endDateCreated",
-      colWidth: "12rem"
-    },
-    {
-      id: "dateModified",
-      label: "Last Saved",
-      popupType: "datetime",
-      startDatePropertyName: "startDateModified",
-      endDatePropertyName: "endDateModified",
-      colWidth: "12rem"
-    },
-    {
-      id: "dateSubmitted",
-      label: "Submitted",
-      popupType: "datetime",
-      startDatePropertyName: "startDateSubmitted",
-      endDatePropertyName: "endDateSubmitted",
-      colWidth: "12rem"
-    }
+    ...DATA_COLUMNS
   ];
 
   return (
@@ -237,7 +243,7 @@ const ProjectsList = ({
                 <th key={header.id}>
                   <ProjectTableColumnHeader
                     projects={augmentedProjects}
-                    filter={filter}
+                    filter={filterProjects}
                     header={header}
                     criteria={filterCriteria}
                     setCriteria={setFilterCriteria}

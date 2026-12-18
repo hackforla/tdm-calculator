@@ -16,9 +16,10 @@ GET /api/projects ──► projects (state)                             ┐
                         │  deleted = dateTrashed                   │
                         ▼                                          ┘
                      tabProjects ──► ActiveProjectsTab or DeletedProjectsTab
-                        │  filter(p, filterCriteria)               ┐
+                        │  filterUniversal(…, columnMetaData)      ┐
                         │  (column filters + search box)           │
-                        │  sort, applying each criterion in turn   │ useProjectsTable
+                        │  ascCompareByUniversal, one stable sort  │ useProjectsTable
+                        │  per sort criterion
                         ▼                                          │
                      sortedProjects                                │
                         │  slice(page)                             │
@@ -30,24 +31,25 @@ GET /api/projects ──► projects (state)                             ┐
 
 All paths are in `client/src/components/` unless they start with `hooks/`.
 
-| Part                                                                 | Role                                                                                                                                                                                                          |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Projects/ProjectsPage.jsx`                                          | Page shell. Loads the plans and DRO list, adds the derived display fields, keeps both tabs' filter/sort preferences and the rows-per-page setting, and renders the tab strip and the selected tab.            |
-| `Projects/ActiveProjectsTab.jsx`                                     | The "TDM Plans" tab: plans not in the trash. Its delete action moves plans to the trash.                                                                                                                      |
-| `Projects/DeletedProjectsTab.jsx`                                    | The "Deleted TDM Plans" tab: plans in the trash. Its delete action restores plans, and it adds a **Restore** button to the toolbar.                                                                           |
-| `Projects/useProjectsTable.js`                                       | One tab's filtering, sorting, paging and row selection.                                                                                                                                                       |
-| `Projects/useProjectActions.jsx`                                     | The row and toolbar actions (copy, CSV, delete/restore, snapshot, rename, share, submit, hide, DRO, admin notes) and the dialogs they open. Both tabs use it.                                                 |
-| `Projects/ProjectsTable.jsx`                                         | The table: column headers with their filter/sort popups, the current page of rows, and the paging footer. It doesn't know which tab it is on.                                                                 |
-| `Projects/ProjectsToolbar.jsx`                                       | The toolbar above the table: actions for checked rows, the search box, and the reset button.                                                                                                                  |
-| `Projects/projectColumns.jsx`                                        | Column definitions, the column list for each tab, and the columns searched by the search box.                                                                                                                 |
-| `Projects/projectViewPreferences.js`                                 | Default filters and sort, saving and loading them in `sessionStorage`, and the unchanged-from-defaults check.                                                                                                 |
-| `Projects/projectsPageStyles.js`, `Projects/projectsTabPropTypes.js` | Shared styles, and the props the shell passes to each tab.                                                                                                                                                    |
-| `hooks/useProject.js` → `getProjects()`                              | Fetches the plans, permanently deletes plans that have been in the trash for over 90 days, and moves plans to the current guidelines version when needed.                                                     |
-| `UI/ColumnHeaderPopups/ProjectTableColumnHeader.jsx`                 | The column header. Clicking it opens a filter/sort popup chosen by the column's `popupType` (`StringPopup`, `DatePopup`, `UserPopup`, `VisibilityPopup`, `StatusPopup`, `SharedPopup`, `VersionPopup`, etc.). |
-| `UI/ColumnHeaderPopups/Helpers.js`                                   | Shared `filter()`, `ascCompareBy()` and `getSortOrdinal()`. The other grids, such as Submissions, use them too.                                                                                               |
-| `Projects/ProjectTableRow.jsx` / `Projects/ProjectContextMenu.jsx`   | Render one row and its menu, including the PDF print, DRO picker and admin notes.                                                                                                                             |
-| `Projects/MultiProjectToolbarMenu.jsx`                               | Actions for checked rows: CSV export, print, hide, delete or restore.                                                                                                                                         |
-| `hooks/useCheckedProjectsStatusData.js`                              | Summarizes the checked rows (for example, whether they are all hidden or all trashed) so the toolbar can enable or disable actions and toggle them.                                                           |
+| Part                                                                 | Role                                                                                                                                                                                                                                                                                                     |
+| -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Projects/ProjectsPage.jsx`                                          | Page shell. Loads the plans and DRO list, adds the derived display fields, keeps both tabs' filter/sort preferences and the rows-per-page setting, and renders the tab strip and the selected tab.                                                                                                       |
+| `Projects/ActiveProjectsTab.jsx`                                     | The "TDM Plans" tab: plans not in the trash. Its delete action moves plans to the trash.                                                                                                                                                                                                                 |
+| `Projects/DeletedProjectsTab.jsx`                                    | The "Deleted TDM Plans" tab: plans in the trash. Its delete action restores plans, and it adds a **Restore** button to the toolbar.                                                                                                                                                                      |
+| `Projects/useProjectsTable.js`                                       | One tab's filtering, sorting, paging and row selection.                                                                                                                                                                                                                                                  |
+| `Projects/useProjectActions.jsx`                                     | The row and toolbar actions (copy, CSV, delete/restore, snapshot, rename, share, submit, hide, DRO, admin notes) and the dialogs they open. Both tabs use it.                                                                                                                                            |
+| `Projects/ProjectsTable.jsx`                                         | The table: column headers with their filter/sort popups, the current page of rows, and the paging footer. It doesn't know which tab it is on.                                                                                                                                                            |
+| `Projects/ProjectsToolbar.jsx`                                       | The toolbar above the table: actions for checked rows, the search box, and the reset button.                                                                                                                                                                                                             |
+| `Projects/projectColumns.jsx`                                        | `COLUMNS` (one definition per column, keyed alphabetically), each tab's displayed columns and filter/sort column metadata, and the columns searched by the search box. See [Columns](#columns).                                                                                                          |
+| `Projects/projectViewPreferences.js`                                 | Default filters and sort, saving and loading them in `sessionStorage`, and the unchanged-from-defaults check.                                                                                                                                                                                            |
+| `Projects/projectsPageStyles.js`, `Projects/projectsTabPropTypes.js` | Shared styles, and the props the shell passes to each tab.                                                                                                                                                                                                                                               |
+| `hooks/useProject.js` → `getProjects()`                              | Fetches the plans, permanently deletes plans that have been in the trash for over 90 days, and moves plans to the current guidelines version when needed. It returns only after all of that has finished.                                                                                                |
+| `UI/ColumnHeaderPopups/ProjectTableColumnHeader.jsx`                 | The column header. Clicking it opens a filter/sort popup chosen by the column's `popupType` (`StringPopup`, `DatePopup`, `UserPopup`, `VisibilityPopup`, `StatusPopup`, `SharedPopup`, `VersionPopup`, etc.).                                                                                            |
+| `UI/ColumnHeaderPopups/Helpers.js`                                   | `COLUMN_TYPE`, and the shared `filterUniversal()`, `ascCompareByUniversal()` and `getSortOrdinal()`. Submissions, Manage Submissions and the Feedback page's plan list use them too. The older `filter()` is no longer used, and `ascCompareBy()` is only the fallback inside `ascCompareByUniversal()`. |
+| `UI/ColumnHeaderPopups/projectHelpers.js`                            | `SHARING_STATUS` and `getProjectShareStatus()`, used to build the `shared` display field.                                                                                                                                                                                                                |
+| `Projects/ProjectTableRow.jsx` / `Projects/ProjectContextMenu.jsx`   | Render one row and its menu, including the PDF print, DRO picker and admin notes.                                                                                                                                                                                                                        |
+| `Projects/MultiProjectToolbarMenu.jsx`                               | Actions for checked rows: CSV export, print, hide, delete or restore.                                                                                                                                                                                                                                    |
+| `hooks/useCheckedProjectsStatusData.js`                              | Summarizes the checked rows (for example, whether they are all hidden or all trashed) so the toolbar can enable or disable actions and toggle them.                                                                                                                                                      |
 
 ## The two tabs
 
@@ -57,6 +59,7 @@ The tabs share all their logic through `useProjectsTable`, `useProjectActions`, 
 | ------------------------------ | ------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | Rows shown                     | `!dateTrashed`                                                      | `dateTrashed`                                                            |
 | Columns (`projectColumns.jsx`) | `activeColumns()`: includes **Shared**                              | `deletedColumns()`: includes **Date Deleted**, and a wider Status column |
+| Filter/sort column metadata    | `activeColumnMetaData`                                              | `deletedColumnMetaData`                                                  |
 | Table width class              | `table` / `tableAdmin`                                              | `tableDeleted` / `tableAdminDeleted`                                     |
 | Delete action (`trashMode`)    | `"trash"`: deletes the plans' shares, then calls `trash(ids, true)` | `"restore"`: calls `trash(ids, false)`                                   |
 | Toolbar                        | Search, Reset                                                       | Search, Reset, **Restore**                                               |
@@ -79,6 +82,8 @@ The tabs share all their logic through `useProjectsTable`, `useProjectActions`, 
    - For each plan, `getProjects()` does one of two things:
      - **Trashed more than 90 days ago:** it calls `DELETE /api/projects/:id`. This purge runs in the browser on page load; there is no server cron job for it.
      - **Not trashed:** it calls `updateCalculationId()`. If the user can edit the plan, the plan is on an older guidelines version, the version isn't locked by an override, and the invoice isn't paid, it does three things. It moves the plan to `CURRENT_CALCULATION_ID`, recalculates the target points, earned points and project level in the browser (`useCalculator` → `tdm-engine`), and saves the result with `PUT /api/projects/updateCalculationId/:id`.
+   - These updates and purges run in parallel (`Promise.all`). `getProjects()` returns only when all of them have finished, so the list given to `setProjects` is complete. Plans keep the order the server returned them in.
+   - If a purge fails, the plan stays in the list. If a guidelines update fails, the plan is still listed and the error is stored in `useProject`'s `error` state.
 3. **Derived display fields** are added during render in `enhancedProjects`, in `ProjectsPage.jsx`:
 
    | Field         | How it's built                                                         |
@@ -86,7 +91,8 @@ The tabs share all their logic through `useProjectsTable`, `useProjectActions`, 
    | `author`      | `"Last, First"`                                                        |
    | `droName`     | Looked up from the DRO list                                            |
    | `idFormatted` | `formatId(id)`                                                         |
-   | `alternative` | `formInputs.VERSION_NO`                                                |
+   | `alternative` | `formInputs.VERSION_NO`, or `""`                                       |
+   | `adminNotes`  | The plan's admin notes, or `""`                                        |
    | `shared`      | `getProjectShareStatus()`: `notShared`, `sharedByMe` or `sharedWithMe` |
 
    Filtering and sorting work on these derived fields as well as the raw ones.
@@ -125,6 +131,35 @@ Every action below ends by calling `updateProjects()`, which repeats `GET /api/p
 | Recalculate totals (`ENABLE_UPDATE_TOTALS` setting) | `populateTargetPoints` for each checked plan (see Copy plan)                                                                                                                                                                                         |
 | CSV export, PDF print                               | None. Both are generated in the browser from data already loaded.                                                                                                                                                                                    |
 
+## Columns
+
+All column definitions are in `COLUMNS`, in `projectColumns.jsx`. Each one has:
+
+- `id`: the plan property the column displays, filters and sorts by.
+- `label`, `colWidth`.
+- `popupType`, a `COLUMN_TYPE` value from `Helpers.js`. It decides three things: which popup the header opens, how the column is filtered, and how it is sorted. Columns without a `popupType`, such as `contextMenu`, have no popup and are skipped by filtering and sorting.
+
+`COLUMNS.status` is a function that takes the column width, because the tabs use different widths. Submissions and Manage Submissions build their columns from `COLUMNS` too, overriding a label or width where they need to (`{ ...COLUMNS.name, colWidth: "22rem" }`).
+
+Each tab uses two lists built from `COLUMNS`:
+
+- **`activeColumns()` / `deletedColumns()`:** the columns `ProjectsTable` shows. They start with the select-all checkbox column, and include the admin columns (`adminNotes`, `dateModifiedAdmin`) only for admins.
+- **`activeColumnMetaData` / `deletedColumnMetaData`:** passed to `useProjectsTable` as `columnMetaData` for filtering and sorting. They always include the admin columns. Their filters can't be set by non-admins, so for them those columns never filter anything out.
+
+| `COLUMN_TYPE`       | Columns on this page                                                             | Filter criteria key                                |
+| ------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `VISIBILITY`        | Visibility (`dateHidden`)                                                        | `visibility`: `"visible"`, `"hidden"` or `"all"`   |
+| `STATUS`            | Status (`dateSnapshotted`)                                                       | `type`: `"draft"`, `"snapshot"` or `"all"`         |
+| `SHARED`            | Shared (`shared`)                                                                | `sharedList`                                       |
+| `STRING`            | ID, TDM Plan Name, Development Project Name, Address, Alternative #, Admin Notes | `<id>List`, e.g. `nameList`, `idFormattedList`     |
+| `STRING_LIST`       | DRO (`droName`)                                                                  | `droNameList`                                      |
+| `USER`              | Created By (`author`)                                                            | `authorList`                                       |
+| `DATETIME`          | Created On, Last Saved, Date Deleted, Submitted, Admin Saved                     | `start<Id>` and `end<Id>`, e.g. `startDateCreated` |
+| `VERSION`           | Guidelines Version (`calculationId`)                                             | `calculationIdList`                                |
+| `NUMBER`, `BOOLEAN` | None (used by Submissions and Manage Submissions)                                | `<id>List` for numbers, `<id>` for booleans        |
+
+To add a filterable, sortable column, add it to `COLUMNS` with the right `popupType`, add it to the tab's column lists, and add its criteria key(s) to `DEFAULT_FILTER_CRITERIA`. `Helpers.js` needs no change.
+
 ## Filtering
 
 ### State and saving
@@ -140,22 +175,26 @@ Every action below ends by calling `updateProjects()`, which repeats `GET /api/p
 
 ### The filter function
 
-`filter(p, criteria, calculations, fullTextHeaders)` is in `Helpers.js`. `useProjectsTable` calls it with `FULL_TEXT_HEADERS` from `projectColumns.jsx`. A plan is kept only if it passes every applicable test:
+`filterUniversal(p, criteria, calculations, fullTextHeaders, columnsMetaData)` is in `Helpers.js`. `useProjectsTable` calls it with `FULL_TEXT_HEADERS` from `projectColumns.jsx` and the tab's column metadata.
 
-| Kind               | Fields                                                                                                                            | Rule                                                                                                                       |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Present or absent  | `type` (draft or snapshot, using `dateSnapshotted`), `visibility` (visible, hidden or all, using `dateHidden`)                    | Checks whether the date is set                                                                                             |
-| Shared             | `sharedList`                                                                                                                      | `p.shared` must be one of the chosen statuses                                                                              |
-| Pick from a list   | `nameList`, `projectNameList`, `addressList`, `alternativeList`, `authorList`, `droNameList`, `idFormattedList`, `adminNotesList` | An empty list passes. Otherwise the value must exactly match a chosen item, ignoring case (`matchesList`).                 |
-| Date range         | created, modified, trashed, submitted, admin-modified                                                                             | Compares the date only, not the time. If a start or end date is set, plans with no date are excluded (`matchesDateRange`). |
-| Guidelines version | `calculationIdList`                                                                                                               | Matches `calculations[p.calculationId].version`. A plan with no version counts as `"Beta"`.                                |
-| Search box         | `filterText`                                                                                                                      | Case-insensitive "contains" match against any of `name`, `projectName`, `address`, `author`, `alternative`, `description`  |
+It goes through the columns in `columnsMetaData` and applies each column's test, chosen by its `popupType`. A plan is kept only if it passes every test:
 
-The function also handles fields used by other grids (`onHold`, `projectLevel`, invoice and approval fields). On this page those fields are left unset, so their checks always pass.
+| `COLUMN_TYPE`                   | Rule                                                                                                                                                                                 |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `VISIBILITY`                    | `"visible"` keeps plans with no `dateHidden`, `"hidden"` keeps plans with one, `"all"` keeps both.                                                                                   |
+| `STATUS`                        | `"draft"` keeps plans with no `dateSnapshotted`, `"snapshot"` keeps plans with one, `"all"` keeps both.                                                                              |
+| `SHARED`                        | An empty `sharedList` passes. Otherwise `p.shared` must be one of the chosen statuses.                                                                                               |
+| `STRING`, `STRING_LIST`, `USER` | An empty `<id>List` passes. Otherwise the value must exactly match a chosen item, ignoring case (`matchesList`).                                                                     |
+| `DATETIME`                      | Compares the date only, not the time. If a start or end date is set, plans with no date are excluded (`matchesDateRange`). The criteria keys come from `dateRangePropertyNames(id)`. |
+| `VERSION`                       | An empty `calculationIdList` passes. Otherwise `calculations[p.calculationId].version` must be chosen. A plan with no version counts as `"Beta"`.                                    |
+| `NUMBER`                        | An empty `<id>List` passes. Otherwise the value must be chosen.                                                                                                                      |
+| `BOOLEAN`                       | `null` passes. Otherwise the value must match.                                                                                                                                       |
+
+Then the **search box** (`filterText`) is applied: a case-insensitive "contains" match against any of `name`, `projectName`, `address`, `author`, `alternative`, `description`.
 
 ### Column popup option lists
 
-- **Options are narrowed by the other filters.** Each popup that lists values (for example `StringPopup`) builds its list by running `filter()` with all the current settings except its own column's list. So the choices reflect every other filter already applied.
+- **Options are narrowed by the other filters.** Each popup that lists values (for example `StringPopup`) builds its list by running the tab's `filter` (`filterUniversal`) with all the current settings except its own column's list. So the choices reflect every other filter already applied.
 - **Options are sorted** alphabetically, ignoring case, with the currently selected values moved to the top.
 - **Apply** sets that column's filter and its sort direction in a single step.
 
@@ -168,16 +207,18 @@ The function also handles fields used by other grids (`onHold`, `projectLevel`, 
   - As a result, **the last criterion in the array is the main sort key.** Earlier criteria only break ties.
   - So the column the user sorted most recently becomes the main sort, and earlier choices become tie-breakers.
 - **Header numbers:** `getSortOrdinal()` shows `sortCriteria.length - index` next to each sorted column. The main (most recent) column shows **1**, followed by an arrow for its direction.
-- **How values are compared** (`ascCompareBy` in `Helpers.js`):
+- **How values are compared:** `getComparator` in `useProjectsTable.js` calls `ascCompareByUniversal(a, b, field, calculations, columnMetaData)` from `Helpers.js`, and negates the result for `"desc"`. `ascCompareByUniversal` finds the sort field's column in the metadata and compares by its `popupType`:
 
-  | Column type                                                                                   | How it's compared                                                                                                                                                                                                                              |
-  | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-  | Text                                                                                          | Lower-cased string comparison. A missing value counts as `""`.                                                                                                                                                                                 |
-  | Dates (`dateCreated`, `dateModified`, `dateTrashed`, `dateSubmitted`, `dateModifiedAdmin`, …) | Compared as ISO strings. A missing value counts as `"2000-01-01"`, so it sorts first in ascending order.                                                                                                                                       |
-  | `dateHidden`, `dateSnapshotted` (Visibility, Status)                                          | Only whether the date is set: 0 or 1                                                                                                                                                                                                           |
-  | `shared`                                                                                      | Shared (1) or not shared (0)                                                                                                                                                                                                                   |
-  | `calculationId` (guidelines version)                                                          | Version strings compared part by part numerically, with `"Beta"` always last. `getComparator` (in `useProjectsTable.js`) reverses this column's direction on purpose to match `VersionPopup`'s labels: `"asc"` is labelled "Newest to Oldest". |
-  | `null` (other columns)                                                                        | Sorts after other values                                                                                                                                                                                                                       |
+  | `COLUMN_TYPE`                   | How it's compared                                                                                                                                                                                                            |
+  | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `STRING`, `STRING_LIST`, `USER` | Lower-cased string comparison. A missing value counts as `""`.                                                                                                                                                               |
+  | `DATETIME`                      | Compared as ISO strings. A missing value counts as `"2000-01-01"`, so it sorts first in ascending order.                                                                                                                     |
+  | `VISIBILITY`, `STATUS`          | Only whether the date (`dateHidden`, `dateSnapshotted`) is set: 0 or 1                                                                                                                                                       |
+  | `SHARED`                        | Shared (1) or not shared (0)                                                                                                                                                                                                 |
+  | `VERSION`                       | `compareVersions`: `"Beta"` first, then numbered versions from newest to oldest, compared part by part numerically (1.10 is newer than 1.2). This matches `VersionPopup`, where `"asc"` is labelled "Sort Newest to Oldest". |
+  | `NUMBER`, `BOOLEAN`             | Raw values                                                                                                                                                                                                                   |
+
+  `null` values sort after all others. If the sort field isn't in the metadata, or its column has no `popupType`, the older `ascCompareBy` is used instead. That doesn't happen with this page's columns.
 
 ## Paging and selection
 
@@ -195,12 +236,11 @@ The function also handles fields used by other grids (`onHold`, `projectLevel`, 
 
 - `Projects/ProjectsPage.test.jsx` renders the whole page and covers actions that span both tabs. For example, it copies a deleted plan and then deletes the copy, checking that each action targets the right plans.
 - `Projects/useProjectsTable.test.js` tests the hook on its own: the default sort, which column wins when several are sorted, the visibility filter, the search box, paging, select-all, and reset.
+- `Projects/ProjectTableRow.test.jsx` tests one row: its data, the alternative number, the Pacific-time modified date, the Deleted tab's days until deletion (in red at 7 days or fewer), and the context menu appearing once the rules are calculated.
+- `UI/ColumnHeaderPopups/Helpers.test.js` checks that `ascCompareByUniversal` sorts every `COLUMNS` column the same way as `ascCompareBy`, plus the version order, the fallback, and sorting a new column by its type alone.
+- `hooks/useProject.test.jsx` checks that `getProjects()` waits for guidelines updates and purges before returning, keeps a plan whose purge fails, and that `getSubmissions()` returns every submission.
 
 ## Known issues
 
-- **Race condition in `getProjects()`** (`useProject.js`). It uses `result.data.forEach(async project => …)` and returns `fetchedProjects` before the async callbacks finish.
-  - Every active plan is added to the array only after `updateCalculationId` resolves. Plans that need a guidelines update wait for a `PUT` request first.
-  - So the array passed to `setProjects` is still being filled after it is set. Some plans may not appear until something else causes a re-render, such as the DRO list arriving.
-  - The `try/catch` around `projectService.del()` also can't catch a failed delete, because the call isn't awaited.
 - **Admins see every plan.** `Project_SelectAll` returns all plans for admins, so for them "My TDM Plans" lists every plan in the system.
 - **Hard-coded guidelines version.** `populateTargetPoints` → `getProjectResult` always uses `getByCalculationId(1)`, not the plan's own `calculationId`.

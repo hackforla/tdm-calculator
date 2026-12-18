@@ -53,7 +53,7 @@ const StatusPopup = ({
       ...criteria,
       type: typeSetting
     });
-    setSort("dateSnapshotted", newOrder, true);
+    setSort("dateSnapshotted", newOrder);
 
     if (setCheckedProjectIds) setCheckedProjectIds([]);
     if (setSelectAllChecked) setSelectAllChecked(false);

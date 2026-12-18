@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import useCheckedProjectsStatusData from "../../hooks/useCheckedProjectsStatusData";
 import {
-  ascCompareBy,
+  ascCompareByUniversal,
   filterUniversal
 } from "../UI/ColumnHeaderPopups/Helpers";
 import { FULL_TEXT_HEADERS } from "./projectColumns";
@@ -58,11 +58,13 @@ const useProjectsTable = ({
 
   const getComparator = (order, orderBy) => {
     return (a, b) => {
-      const result = ascCompareBy(a, b, orderBy, calculations);
-
-      if (orderBy === "calculationId") {
-        return order === "asc" ? -result : result;
-      }
+      const result = ascCompareByUniversal(
+        a,
+        b,
+        orderBy,
+        calculations,
+        columnMetaData
+      );
 
       return order === "asc" ? result : -result;
     };

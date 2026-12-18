@@ -43,47 +43,17 @@ export const selectAllColumn = (checked, onChange) => ({
 });
 
 export const COLUMNS = {
-  visibility: {
-    id: "dateHidden",
-    label: "Visibility",
-    popupType: COLUMN_TYPE.VISIBILITY,
-    colWidth: "7rem"
-  },
-  status: colWidth => ({
-    id: "dateSnapshotted",
-    label: "Status",
-    popupType: COLUMN_TYPE.STATUS,
-    colWidth: colWidth.toString()
-  }),
-  shared: {
-    id: "shared",
-    label: "Shared",
-    popupType: COLUMN_TYPE.SHARED,
-    colWidth: "8rem"
-  },
-  id: {
-    id: "idFormatted",
-    label: "ID",
-    popupType: COLUMN_TYPE.STRING,
-    colWidth: "10rem"
-  },
-  name: {
-    id: "name",
-    label: "TDM Plan Name",
-    popupType: COLUMN_TYPE.STRING,
-    colWidth: "20rem"
-  },
-  projectName: {
-    id: "projectName",
-    label: "Development Project Name",
-    popupType: COLUMN_TYPE.STRING,
-    colWidth: "20rem"
-  },
   address: {
     id: "address",
     label: "Address",
     popupType: COLUMN_TYPE.STRING,
     colWidth: "20rem"
+  },
+  adminNotes: {
+    id: "adminNotes",
+    label: "Admin Notes",
+    popupType: COLUMN_TYPE.STRING,
+    colWidth: "10rem"
   },
   alternative: {
     id: "alternative",
@@ -91,15 +61,56 @@ export const COLUMNS = {
     popupType: COLUMN_TYPE.STRING,
     colWidth: "12rem"
   },
+  approvalStatusName: {
+    id: "approvalStatusName",
+    label: "Submission Status",
+    popupType: COLUMN_TYPE.STRING_LIST,
+    colWidth: "15rem"
+  },
+  assignee: {
+    id: "assignee",
+    label: "Staff Assigned",
+    popupType: COLUMN_TYPE.USER,
+    colWidth: "22rem"
+  },
   author: {
     id: "author",
     label: "Created By",
     popupType: COLUMN_TYPE.USER,
     colWidth: "16rem"
   },
+  calculationId: {
+    id: "calculationId",
+    label: "Guidelines Version",
+    popupType: COLUMN_TYPE.VERSION,
+    colWidth: "14rem"
+  },
+  contextMenu: {
+    id: "contextMenu",
+    label: <span className="sr-only">Project Options</span>,
+    colWidth: "3rem"
+  },
+  dateAssigned: {
+    id: "dateAssigned",
+    label: "Assigned",
+    popupType: COLUMN_TYPE.DATETIME,
+    colWidth: "10rem"
+  },
+  dateCoO: {
+    id: "dateCoO",
+    label: "C of O",
+    popupType: COLUMN_TYPE.DATETIME,
+    colWidth: "12rem"
+  },
   dateCreated: {
     id: "dateCreated",
     label: "Created On",
+    popupType: COLUMN_TYPE.DATETIME,
+    colWidth: "10rem"
+  },
+  dateInvoicePaid: {
+    id: "dateInvoicePaid",
+    label: "Invoice Paid",
     popupType: COLUMN_TYPE.DATETIME,
     colWidth: "10rem"
   },
@@ -109,46 +120,11 @@ export const COLUMNS = {
     popupType: COLUMN_TYPE.DATETIME,
     colWidth: "10rem"
   },
-  dateTrashed: {
-    id: "dateTrashed",
-    label: "Date Deleted",
-    popupType: COLUMN_TYPE.DATETIME,
-    colWidth: "10rem"
-  },
-  dateSubmitted: {
-    id: "dateSubmitted",
-    label: "Submitted",
-    popupType: COLUMN_TYPE.DATETIME,
-    colWidth: "10rem"
-  },
-  droName: {
-    id: "droName",
-    label: "DRO",
-    popupType: COLUMN_TYPE.STRING_LIST,
-    colWidth: "6rem"
-  },
-  adminNotes: {
-    id: "adminNotes",
-    label: "Admin Notes",
-    popupType: COLUMN_TYPE.STRING,
-    colWidth: "10rem"
-  },
   dateModifiedAdmin: {
     id: "dateModifiedAdmin",
     label: "Admin Saved",
     popupType: COLUMN_TYPE.DATETIME,
     colWidth: "10rem"
-  },
-  calculationId: {
-    id: "calculationId",
-    label: "Guidelines Version",
-    popupType: COLUMN_TYPE.VERSION,
-    colWidth: "8rem"
-  },
-  contextMenu: {
-    id: "contextMenu",
-    label: <span className="sr-only">Project Options</span>,
-    colWidth: "3rem"
   },
   dateStatus: {
     id: "dateStatus",
@@ -156,11 +132,17 @@ export const COLUMNS = {
     popupType: COLUMN_TYPE.DATETIME,
     colWidth: "10rem"
   },
-  projectLevel: {
-    id: "projectLevel",
-    label: "Project Level",
-    popupType: COLUMN_TYPE.NUMBER,
-    colWidth: "6rem"
+  dateSubmitted: {
+    id: "dateSubmitted",
+    label: "Submitted",
+    popupType: COLUMN_TYPE.DATETIME,
+    colWidth: "14rem"
+  },
+  dateTrashed: {
+    id: "dateTrashed",
+    label: "Date Deleted",
+    popupType: COLUMN_TYPE.DATETIME,
+    colWidth: "10rem"
   },
   droName: {
     id: "droName",
@@ -168,17 +150,16 @@ export const COLUMNS = {
     popupType: COLUMN_TYPE.STRING_LIST,
     colWidth: "10rem"
   },
-  assignee: {
-    id: "assignee",
-    label: "Staff Assigned",
-    popupType: COLUMN_TYPE.USER,
-    colWidth: "15rem"
+  editIcon: {
+    id: "editIcon",
+    label: "",
+    colWidth: "3rem"
   },
-  dateAssigned: {
-    id: "dateAssigned",
-    label: "Date Assigned",
-    popupType: COLUMN_TYPE.DATETIME,
-    colWidth: "10rem"
+  id: {
+    id: "idFormatted",
+    label: "ID",
+    popupType: COLUMN_TYPE.STRING,
+    colWidth: "12rem"
   },
   invoiceStatusName: {
     id: "invoiceStatusName",
@@ -186,11 +167,11 @@ export const COLUMNS = {
     popupType: COLUMN_TYPE.STRING_LIST,
     colWidth: "15rem"
   },
-  dateInvoicePaid: {
-    id: "dateInvoicePaid",
-    label: "Date Invoice Paid",
-    popupType: COLUMN_TYPE.DATETIME,
-    colWidth: "10rem"
+  name: {
+    id: "name",
+    label: "TDM Plan Name",
+    popupType: COLUMN_TYPE.STRING,
+    colWidth: "20rem"
   },
   onHold: {
     id: "onHold",
@@ -198,17 +179,43 @@ export const COLUMNS = {
     popupType: COLUMN_TYPE.BOOLEAN,
     colWidth: "8rem"
   },
-  approvalStatusName: {
-    id: "approvalStatusName",
-    label: "Approval Status",
-    popupType: COLUMN_TYPE.STRING_LIST,
-    colWidth: "15rem"
-  },
-  dateCoO: {
-    id: "dateCoO",
-    label: "Date CoO",
-    popupType: COLUMN_TYPE.DATETIME,
+  projectLevel: {
+    id: "projectLevel",
+    label: "Level",
+    popupType: COLUMN_TYPE.NUMBER,
     colWidth: "10rem"
+  },
+  projectName: {
+    id: "projectName",
+    label: "Development Project Name",
+    popupType: COLUMN_TYPE.STRING,
+    colWidth: "20rem"
+  },
+  shared: {
+    id: "shared",
+    label: "Shared",
+    popupType: COLUMN_TYPE.SHARED,
+    colWidth: "8rem"
+  },
+  status: colWidth => ({
+    id: "dateSnapshotted",
+    label: "Status",
+    popupType: COLUMN_TYPE.STATUS,
+    colWidth: colWidth.toString()
+  }),
+  targetPointsMet: {
+    id: "targetPointsMet",
+    label: "Target Points",
+    popupType: COLUMN_TYPE.BOOLEAN,
+    colWidth: "10rem",
+    trueLabel: "Target Points Met",
+    falseLabel: "Target Points Not Met"
+  },
+  visibility: {
+    id: "dateHidden",
+    label: "Visibility",
+    popupType: COLUMN_TYPE.VISIBILITY,
+    colWidth: "7rem"
   }
 };
 
