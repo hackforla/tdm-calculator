@@ -1,14 +1,11 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import PropTypes from "prop-types";
 import { createUseStyles, useTheme } from "react-jss";
 import { formatDatetime, formatId } from "../../helpers/util";
-import {
-  ascCompareByUniversal,
-  COLUMN_TYPE,
-  filterUniversal,
-  getSortOrdinal
-} from "../UI/ColumnHeaderPopups/Helpers";
-import ProjectTableColumnHeader from "../UI/ColumnHeaderPopups/ProjectTableColumnHeader";
+import { COLUMN_TYPE } from "../UI/ColumnHeaderPopups/Helpers";
+import useGridCriteria from "../UI/Grid/useGridCriteria";
+import { makeGridFilter, sortRows } from "../UI/Grid/gridRows";
+import GridColumnHeaders from "../UI/Grid/GridColumnHeaders";
 import { Td, TdExpandable } from "../UI/TableData";
 
 const DEFAULT_SORT_CRITERIA = [{ field: "dateModified", direction: "desc" }];
@@ -71,11 +68,6 @@ const useStyles = createUseStyles(theme => ({
   }
 }));
 
-const getDateOnly = date => {
-  const dateOnly = new Date(date).toDateString();
-  return new Date(dateOnly);
-};
-
 const getAddress = formInputs => {
   try {
     return JSON.parse(formInputs)["PROJECT_ADDRESS"] || "";
@@ -133,14 +125,7 @@ const DATA_COLUMNS = [
 
 // This list has no search box and no guidelines version column, so there are
 // no full-text columns and no calculations.
-const filterProjects = (p, criteria) =>
-  filterUniversal(p, criteria, null, [], DATA_COLUMNS);
-
-const getComparator = (order, orderBy) => {
-  return order === "asc"
-    ? (a, b) => ascCompareByUniversal(a, b, orderBy, null, DATA_COLUMNS)
-    : (a, b) => -ascCompareByUniversal(a, b, orderBy, null, DATA_COLUMNS);
-};
+const filterProjects = makeGridFilter({ columns: DATA_COLUMNS });
 
 const ProjectsList = ({
   projects,
@@ -149,8 +134,12 @@ const ProjectsList = ({
 }) => {
   const theme = useTheme();
   const classes = useStyles(theme);
-  const [sortCriteria, setSortCriteria] = useState(DEFAULT_SORT_CRITERIA);
-  const [filterCriteria, setFilterCriteria] = useState(DEFAULT_FILTER_CRITERIA);
+  // Kept in state only: the list starts unfiltered each time it is shown.
+  const criteria = useGridCriteria({
+    defaultFilterCriteria: DEFAULT_FILTER_CRITERIA,
+    defaultSortCriteria: DEFAULT_SORT_CRITERIA
+  });
+  const { filterCriteria, sortCriteria } = criteria;
 
   const augmentedProjects = useMemo(
     () =>
@@ -162,24 +151,11 @@ const ProjectsList = ({
     [projects]
   );
 
-  const sortedProjects = augmentedProjects.filter(p =>
-    filterProjects(p, filterCriteria)
+  const sortedProjects = sortRows(
+    augmentedProjects.filter(p => filterProjects(p, filterCriteria)),
+    sortCriteria,
+    { columns: DATA_COLUMNS }
   );
-  for (let i = 0; i < sortCriteria.length; i++) {
-    sortedProjects.sort(
-      getComparator(sortCriteria[i].direction, sortCriteria[i].field)
-    );
-  }
-
-  const setSort = (orderBy, order) => {
-    const newSortCriteria = sortCriteria.filter(c => c.field != orderBy);
-    if (order !== null) {
-      // if order === null, removing this property from sort criteria,
-      // otherwise, adding the new sort criteria
-      newSortCriteria.push({ field: orderBy, direction: order });
-    }
-    setSortCriteria(newSortCriteria);
-  };
 
   const filteredIds = sortedProjects.map(p => p.id);
   const allFilteredSelected =
@@ -232,32 +208,13 @@ const ProjectsList = ({
       <h3 className={classes.heading3}>Select Relevant TDM Plans</h3>
       <div className={classes.tableContainer}>
         <table className={classes.table}>
-          <colgroup>
-            {headerData.map(h => (
-              <col key={h.id} width={h.colWidth} />
-            ))}
-          </colgroup>
-          <thead className={classes.thead}>
-            <tr className={classes.tr}>
-              {headerData.map(header => (
-                <th key={header.id}>
-                  <ProjectTableColumnHeader
-                    projects={augmentedProjects}
-                    filter={filterProjects}
-                    header={header}
-                    criteria={filterCriteria}
-                    setCriteria={setFilterCriteria}
-                    setSort={setSort}
-                    orderByOrdinal={getSortOrdinal(header, sortCriteria)}
-                    orderBy={sortCriteria[sortCriteria.length - 1].field}
-                    order={sortCriteria[sortCriteria.length - 1].direction}
-                    setCheckedProjectIds={null}
-                    setSelectAllChecked={null}
-                  />
-                </th>
-              ))}
-            </tr>
-          </thead>
+          <GridColumnHeaders
+            columns={headerData}
+            rows={augmentedProjects}
+            grid={{ ...criteria, filter: filterProjects }}
+            theadClassName={classes.thead}
+            trClassName={classes.tr}
+          />
           <tbody className={classes.tbody}>
             {sortedProjects.length ? (
               sortedProjects.map(project => (
