@@ -130,7 +130,6 @@ const updateDroId = async (req, res) => {
 
 const updateAdminNotes = async (req, res) => {
   try {
-    console.log(req);
     if (!req.user.isAdmin) {
       return res
         .status(403)
