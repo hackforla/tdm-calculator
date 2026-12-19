@@ -3,9 +3,13 @@ import PropTypes from "prop-types";
 import { createUseStyles, useTheme } from "react-jss";
 import { formatDatetime, formatId } from "../../helpers/util";
 import { COLUMN_TYPE } from "../UI/ColumnHeaderPopups/Helpers";
-import useGridCriteria from "../UI/Grid/useGridCriteria";
-import { makeGridFilter, sortRows } from "../UI/Grid/gridRows";
+import {
+  FEEDBACK_FILTER_CRITERIA_TAG,
+  FEEDBACK_SORT_CRITERIA_TAG
+} from "../../helpers/Constants";
+import useGrid from "../UI/Grid/useGrid";
 import GridColumnHeaders from "../UI/Grid/GridColumnHeaders";
+import GridPagination from "../UI/Grid/GridPagination";
 import { Td, TdExpandable } from "../UI/TableData";
 
 const DEFAULT_SORT_CRITERIA = [{ field: "dateModified", direction: "desc" }];
@@ -65,6 +69,9 @@ const useStyles = createUseStyles(theme => ({
   tableContainer: {
     overflow: "auto",
     maxHeight: "30rem"
+  },
+  pagination: {
+    marginTop: "0.5rem"
   }
 }));
 
@@ -123,10 +130,6 @@ const DATA_COLUMNS = [
   }
 ];
 
-// This list has no search box and no guidelines version column, so there are
-// no full-text columns and no calculations.
-const filterProjects = makeGridFilter({ columns: DATA_COLUMNS });
-
 const ProjectsList = ({
   projects,
   setSelectedProjectIds,
@@ -134,13 +137,6 @@ const ProjectsList = ({
 }) => {
   const theme = useTheme();
   const classes = useStyles(theme);
-  // Kept in state only: the list starts unfiltered each time it is shown.
-  const criteria = useGridCriteria({
-    defaultFilterCriteria: DEFAULT_FILTER_CRITERIA,
-    defaultSortCriteria: DEFAULT_SORT_CRITERIA
-  });
-  const { filterCriteria, sortCriteria } = criteria;
-
   const augmentedProjects = useMemo(
     () =>
       projects.map(project => ({
@@ -151,12 +147,17 @@ const ProjectsList = ({
     [projects]
   );
 
-  const sortedProjects = sortRows(
-    augmentedProjects.filter(p => filterProjects(p, filterCriteria)),
-    sortCriteria,
-    { columns: DATA_COLUMNS }
-  );
+  const grid = useGrid({
+    rows: augmentedProjects,
+    columns: DATA_COLUMNS,
+    defaultFilterCriteria: DEFAULT_FILTER_CRITERIA,
+    defaultSortCriteria: DEFAULT_SORT_CRITERIA,
+    filterStorageKey: FEEDBACK_FILTER_CRITERIA_TAG,
+    sortStorageKey: FEEDBACK_SORT_CRITERIA_TAG
+  });
+  const { sortedRows: sortedProjects, currentRows: currentProjects } = grid;
 
+  // Select-all covers every plan that matches the filters, on every page.
   const filteredIds = sortedProjects.map(p => p.id);
   const allFilteredSelected =
     filteredIds.length > 0 &&
@@ -211,13 +212,13 @@ const ProjectsList = ({
           <GridColumnHeaders
             columns={headerData}
             rows={augmentedProjects}
-            grid={{ ...criteria, filter: filterProjects }}
+            grid={grid}
             theadClassName={classes.thead}
             trClassName={classes.tr}
           />
           <tbody className={classes.tbody}>
-            {sortedProjects.length ? (
-              sortedProjects.map(project => (
+            {currentProjects.length ? (
+              currentProjects.map(project => (
                 <tr key={project.id}>
                   <Td align="center">
                     <label
@@ -255,6 +256,11 @@ const ProjectsList = ({
           </tbody>
         </table>
       </div>
+      <GridPagination
+        pagination={grid}
+        totalRows={sortedProjects.length}
+        className={classes.pagination}
+      />
     </div>
   );
 };

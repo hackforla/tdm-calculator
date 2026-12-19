@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom";
+import { MemoryRouter } from "react-router-dom";
 import ProjectList from "./ProjectList";
 
 const projects = [
@@ -34,23 +35,51 @@ const projects = [
   }
 ];
 
-// Holds the selection like FeedbackPage does.
-const Harness = ({ onChange }) => {
+// 12 plans, Plan 12 saved most recently
+const manyProjects = Array.from({ length: 12 }, (_, index) => ({
+  id: index + 1,
+  name: `Plan ${index + 1}`,
+  projectName: "",
+  formInputs: "{}",
+  dateCreated: "2024-01-01T00:00:00.000Z",
+  dateModified: `2024-01-${String(index + 1).padStart(2, "0")}T00:00:00.000Z`,
+  dateSubmitted: null
+}));
+
+// Holds the selection, and wraps the list in a form, like FeedbackPage does.
+// eslint-disable-next-line react/prop-types
+const Harness = ({ projectList, onChange, onSubmit }) => {
   const [selectedProjectIds, setSelectedProjectIds] = useState([]);
   onChange(selectedProjectIds);
   return (
-    <ProjectList
-      projects={projects}
-      selectedProjectIds={selectedProjectIds}
-      setSelectedProjectIds={setSelectedProjectIds}
-    />
+    <MemoryRouter>
+      <form
+        onSubmit={e => {
+          e.preventDefault();
+          onSubmit();
+        }}
+      >
+        <ProjectList
+          projects={projectList}
+          selectedProjectIds={selectedProjectIds}
+          setSelectedProjectIds={setSelectedProjectIds}
+        />
+      </form>
+    </MemoryRouter>
   );
 };
 
-const renderList = () => {
+const renderList = (projectList = projects) => {
   const selections = [];
-  render(<Harness onChange={ids => selections.push(ids)} />);
-  return { lastSelection: () => selections[selections.length - 1] };
+  const onSubmit = jest.fn();
+  render(
+    <Harness
+      projectList={projectList}
+      onChange={ids => selections.push(ids)}
+      onSubmit={onSubmit}
+    />
+  );
+  return { lastSelection: () => selections[selections.length - 1], onSubmit };
 };
 
 const rowNames = () =>
@@ -80,5 +109,37 @@ describe("Feedback ProjectList", () => {
 
     await user.click(screen.getByLabelText("Select All TDM Plans"));
     expect(lastSelection()).toEqual([]);
+  });
+
+  test("pages the plans, 10 per page by default", async () => {
+    const user = userEvent.setup();
+    renderList(manyProjects);
+
+    expect(rowNames()).toHaveLength(10);
+    expect(rowNames()[0]).toBe("Plan 12");
+
+    await user.click(screen.getByRole("link", { name: "2" }));
+    expect(rowNames()).toEqual(["Plan 2", "Plan 1"]);
+  });
+
+  test("the paging arrows change page without submitting the form", async () => {
+    const user = userEvent.setup();
+    const { onSubmit } = renderList(manyProjects);
+
+    await user.click(screen.getByLabelText("Next Page"));
+    expect(rowNames()).toEqual(["Plan 2", "Plan 1"]);
+
+    await user.click(screen.getByLabelText("Previous Page"));
+    expect(rowNames()).toHaveLength(10);
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  test("select-all selects matching plans on every page", async () => {
+    const user = userEvent.setup();
+    const { lastSelection } = renderList(manyProjects);
+
+    await user.click(screen.getByLabelText("Select All TDM Plans"));
+
+    expect(lastSelection()).toHaveLength(12);
   });
 });
