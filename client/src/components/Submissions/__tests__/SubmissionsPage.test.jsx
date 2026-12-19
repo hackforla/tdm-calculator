@@ -15,7 +15,6 @@ import SubmissionsPage from "../SubmissionsPage";
 jest.setTimeout(15000);
 
 jest.mock("../../../hooks/useSessionStorage", () => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const React = require("react");
   return (key, initialValue) => React.useState(initialValue);
 });

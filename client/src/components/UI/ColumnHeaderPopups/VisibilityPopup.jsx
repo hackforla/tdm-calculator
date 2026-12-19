@@ -5,7 +5,7 @@ import RadioButton from "../RadioButton";
 import CloseBox from "../CloseBox";
 import { createUseStyles, useTheme } from "react-jss";
 
-const useStyles = createUseStyles(theme => ({
+const useStyles = createUseStyles(() => ({
   container: {
     display: "flex",
     flexDirection: "column"

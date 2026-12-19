@@ -6,7 +6,7 @@ import { useFormik } from "formik";
 import DatePicker from "react-datepicker";
 import * as Yup from "yup";
 import * as projectService from "../../services/project.service";
-import { toDate, formatDate } from "../../helpers/util";
+import { formatDate } from "../../helpers/util";
 import useToast from "../../contexts/Toast/useToast";
 
 import Button from "../Button/Button";

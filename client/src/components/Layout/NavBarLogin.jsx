@@ -1,32 +1,16 @@
-import React, { useState, useContext, useEffect } from "react";
+import React, { useContext, useEffect } from "react";
 import UserContext from "../../contexts/UserContext";
 import { Link, NavLink } from "react-router-dom";
 import { useLocation } from "react-router";
 import PropTypes from "prop-types";
 import clsx from "clsx";
-import { useTheme } from "react-jss";
-import CloseBox from "../UI/CloseBox";
-import Popup from "reactjs-popup";
-import { MdWarning } from "react-icons/md";
 import { useReplaceAriaAttribute } from "hooks/useReplaceAriaAttribute";
 
 const NavBarLogin = ({ classes, handleHamburgerMenuClick, setNavbarOpen }) => {
-  const theme = useTheme();
   const userContext = useContext(UserContext);
   const account = userContext.account;
 
-  const [isCalculation, setIsCalculation] = useState(false);
-
   const location = useLocation();
-  const pathname = location.pathname;
-
-  useEffect(() => {
-    if (pathname.startsWith("/calculation/")) {
-      setIsCalculation(true);
-    } else {
-      setIsCalculation(false);
-    }
-  }, [pathname]);
 
   const elementId = `login-link`;
   const popupContentId = `popup-content-${elementId}`;

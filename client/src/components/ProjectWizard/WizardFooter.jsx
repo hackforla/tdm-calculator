@@ -1,5 +1,5 @@
 import PropTypes from "prop-types";
-import React, { useContext, useRef } from "react";
+import React, { useContext } from "react";
 import { createUseStyles } from "react-jss";
 import Popup from "reactjs-popup";
 import CalculationsContext from "../../contexts/CalculationsContext";
@@ -67,7 +67,6 @@ const WizardFooter = ({
   rules,
   page,
   onPageChange,
-  pageNumber,
   isFinalPage,
   setDisabledForNextNavButton,
   setDisabledSaveButton,

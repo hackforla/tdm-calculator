@@ -1,4 +1,3 @@
-/* eslint-disable jest/no-disabled-tests */
 import React from "react";
 // import { Route } from "react-router-dom";
 import FeedbackPage from "./FeedbackPage";

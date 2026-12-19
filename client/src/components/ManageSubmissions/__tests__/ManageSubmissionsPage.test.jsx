@@ -9,7 +9,6 @@ import * as accountService from "../../../services/account.service";
 import ManageSubmissionsPage from "../ManageSubmissionsPage";
 
 jest.mock("../../../hooks/useSessionStorage", () => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const React = require("react");
   return (key, initialValue) => React.useState(initialValue);
 });
@@ -41,7 +40,6 @@ jest.mock("../../UI/UniversalSelect", () => ({
 // per submission and pass it the status-update callback.
 jest.mock("../SubmissionTableRow", () => ({
   __esModule: true,
-  // eslint-disable-next-line react/prop-types
   default: ({ project, onStatusUpdate, assigneeList }) => (
     <tr data-testid="submission-row">
       <td>{project.name}</td>
