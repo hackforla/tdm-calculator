@@ -89,6 +89,9 @@ const rowNames = () =>
     .map(row => within(row).getAllByRole("cell")[2].textContent);
 
 describe("Feedback ProjectList", () => {
+  // The list saves its search, filters and sort in sessionStorage.
+  beforeEach(() => sessionStorage.clear());
+
   test("lists plans by last saved, newest first, with their addresses", () => {
     renderList();
 
@@ -141,5 +144,35 @@ describe("Feedback ProjectList", () => {
     await user.click(screen.getByLabelText("Select All TDM Plans"));
 
     expect(lastSelection()).toHaveLength(12);
+  });
+
+  test("searches plan names, project names and addresses", async () => {
+    const user = userEvent.setup();
+    renderList();
+
+    const search = screen.getByRole("searchbox", { name: "Search TDM Plans" });
+    await user.type(search, "maple st");
+    expect(rowNames()).toEqual(["Maple"]);
+
+    await user.clear(search);
+    await user.type(search, "court");
+    expect(rowNames()).toEqual(["Cedar"]);
+  });
+
+  test("Reset is disabled again once the search is cleared", async () => {
+    const user = userEvent.setup();
+    renderList();
+
+    const reset = screen.getByRole("button", {
+      name: "RESET SEARCH / FILTER / SORT"
+    });
+    const search = screen.getByRole("searchbox", { name: "Search TDM Plans" });
+    expect(reset).toBeDisabled();
+
+    await user.type(search, "oak");
+    expect(reset).toBeEnabled();
+
+    await user.clear(search);
+    expect(reset).toBeDisabled();
   });
 });

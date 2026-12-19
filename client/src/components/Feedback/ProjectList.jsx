@@ -16,6 +16,7 @@ import TableSearchField from "../UI/TableSearchField";
 
 const DEFAULT_SORT_CRITERIA = [{ field: "dateModified", direction: "desc" }];
 const DEFAULT_FILTER_CRITERIA = {
+  filterText: "",
   idFormattedList: [],
   nameList: [],
   projectNameList: [],
@@ -205,7 +206,7 @@ const ProjectsList = ({
         >
           <TableSearchField
             id="filterText"
-            label="Search submissions"
+            label="Search TDM Plans"
             placeholder="Search by TDM Plan Name, Development Project Name, Address"
             value={grid.filterCriteria.filterText}
             onChange={e => grid.setFilterText(e.target.value)}
