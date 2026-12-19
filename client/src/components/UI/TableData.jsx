@@ -128,9 +128,11 @@ export { Td, TdExpandable };
 
 Td.propTypes = {
   children: PropTypes.node,
-  align: PropTypes.string
+  align: PropTypes.string,
+  width: PropTypes.string
 };
 
 TdExpandable.propTypes = {
-  children: PropTypes.node
+  children: PropTypes.node,
+  width: PropTypes.string
 };

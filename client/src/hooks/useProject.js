@@ -76,39 +76,49 @@ const useProject = () => {
     [updateCalculationId]
   );
 
+  // Resolves the guidelines-version update for every plan before returning,
+  // keeping the server's order. If an update fails, the plan is still listed.
+  const updateCalculationIds = useCallback(
+    projects =>
+      Promise.all(
+        projects.map(
+          async project => (await updateCalculationId(project)) ?? project
+        )
+      ),
+    [updateCalculationId]
+  );
+
   const getProjects = useCallback(async () => {
-    let fetchedProjects = [];
     try {
       setLoading(true);
       const result = await projectService.get();
       if (result.data === "" || result.data === false) {
         return [];
-      } else {
-        // This is a hack to delete projects that have been in the trash for over ninety days.
-        // Ideally, we would have cron job or some kind of script on the server that runs periodically
-        // to do this.
-        result.data.forEach(async project => {
-          if (project.dateTrashed) {
-            let numberOfDaysSinceTrashed =
-              Math.abs(new Date(project.dateTrashed) - new Date()) /
-              (1000 * 60 * 60 * 24);
-            if (numberOfDaysSinceTrashed && numberOfDaysSinceTrashed < 90) {
-              fetchedProjects.push(project);
-            } else {
-              try {
-                projectService.del(project.id);
-              } catch (err) {
-                // if delete fails, we need to still show it
-                fetchedProjects.push(project);
-              }
-            }
-          } else {
-            const p = await updateCalculationId(project);
-            fetchedProjects.push(p);
-          }
-        });
-        return fetchedProjects;
       }
+      // This is a hack to delete projects that have been in the trash for over ninety days.
+      // Ideally, we would have cron job or some kind of script on the server that runs periodically
+      // to do this.
+      const fetchedProjects = await Promise.all(
+        result.data.map(async project => {
+          if (!project.dateTrashed) {
+            return (await updateCalculationId(project)) ?? project;
+          }
+          const numberOfDaysSinceTrashed =
+            Math.abs(new Date(project.dateTrashed) - new Date()) /
+            (1000 * 60 * 60 * 24);
+          if (numberOfDaysSinceTrashed && numberOfDaysSinceTrashed < 90) {
+            return project;
+          }
+          try {
+            await projectService.del(project.id);
+            return null;
+          } catch {
+            // if delete fails, we need to still show it
+            return project;
+          }
+        })
+      );
+      return fetchedProjects.filter(Boolean);
     } catch (err) {
       setError(err);
     } finally {
@@ -117,46 +127,34 @@ const useProject = () => {
   }, [updateCalculationId]);
 
   const getSubmissionsAdmin = useCallback(async () => {
-    let fetchedProjects = [];
     try {
       setLoading(true);
       const result = await projectService.getSubmissionsAdmin();
       if (result.data === "" || result.data === false) {
         return [];
-      } else {
-        result.data.forEach(async project => {
-          const p = await updateCalculationId(project);
-          fetchedProjects.push(p);
-        });
-        return fetchedProjects;
       }
+      return await updateCalculationIds(result.data);
     } catch (err) {
       setError(err);
     } finally {
       setLoading(false);
     }
-  }, [updateCalculationId]);
+  }, [updateCalculationIds]);
 
   const getSubmissions = useCallback(async () => {
-    let fetchedProjects = [];
     try {
       setLoading(true);
       const result = await projectService.getSubmissions();
       if (result.data === "" || result.data === false) {
         return [];
-      } else {
-        result.data.forEach(async project => {
-          const p = await updateCalculationId(project);
-          fetchedProjects.push(p);
-        });
-        return fetchedProjects;
       }
+      return await updateCalculationIds(result.data);
     } catch (err) {
       setError(err);
     } finally {
       setLoading(false);
     }
-  }, [updateCalculationId]);
+  }, [updateCalculationIds]);
 
   return {
     getProjectById,

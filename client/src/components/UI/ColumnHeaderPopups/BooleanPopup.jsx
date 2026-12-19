@@ -6,7 +6,7 @@ import Button from "../../Button/Button";
 import RadioButton from "../RadioButton";
 import CloseBox from "../CloseBox";
 
-const useStyles = createUseStyles(theme => ({
+const useStyles = createUseStyles(() => ({
   container: {
     display: "flex",
     flexDirection: "column"

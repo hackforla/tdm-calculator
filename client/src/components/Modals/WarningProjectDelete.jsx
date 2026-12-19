@@ -197,8 +197,9 @@ const DeleteProjectModal = ({ mounted, onClose, project, projects = [] }) => {
           </div>
         </div>
       )}
-      {projectNameArray.map(name => (
+      {projectNameArray.map((name, index) => (
         <div
+          key={index}
           style={{
             ...theme.typography.heading3,
             marginTop: "0.25rem",

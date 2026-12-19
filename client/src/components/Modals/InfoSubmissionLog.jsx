@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { createUseStyles, useTheme } from "react-jss";
 import clsx from "clsx";
 import ModalDialog from "../UI/Modal";

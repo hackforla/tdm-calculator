@@ -52,7 +52,12 @@ const NavButton = ({
   return (
     <Button
       id={id}
-      className={clsx(classes.navButton, maybeDisabled, maybeHiddenVisibility, className)}
+      className={clsx(
+        classes.navButton,
+        maybeDisabled,
+        maybeHiddenVisibility,
+        className
+      )}
       data-testid={id}
       color={color}
       onClick={onClick}
@@ -80,7 +85,7 @@ NavButton.propTypes = {
   isVisible: PropTypes.bool.isRequired,
   isDisabled: PropTypes.bool.isRequired,
   color: PropTypes.string,
-  className: PropTypes.string,
+  className: PropTypes.string
 };
 
 export default NavButton;

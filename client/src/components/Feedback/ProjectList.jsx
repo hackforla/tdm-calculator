@@ -1,17 +1,22 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import PropTypes from "prop-types";
 import { createUseStyles, useTheme } from "react-jss";
 import { formatDatetime, formatId } from "../../helpers/util";
+import { COLUMNS } from "../Projects/projectColumns";
 import {
-  ascCompareBy,
-  filter,
-  getSortOrdinal
-} from "../UI/ColumnHeaderPopups/Helpers";
-import ProjectTableColumnHeader from "../UI/ColumnHeaderPopups/ProjectTableColumnHeader";
+  FEEDBACK_FILTER_CRITERIA_TAG,
+  FEEDBACK_SORT_CRITERIA_TAG
+} from "../../helpers/Constants";
+import useGrid from "../UI/Grid/useGrid";
+import GridColumnHeaders from "../UI/Grid/GridColumnHeaders";
+import GridPagination from "../UI/Grid/GridPagination";
 import { Td, TdExpandable } from "../UI/TableData";
+import Button from "../Button/Button";
+import TableSearchField from "../UI/TableSearchField";
 
 const DEFAULT_SORT_CRITERIA = [{ field: "dateModified", direction: "desc" }];
 const DEFAULT_FILTER_CRITERIA = {
+  filterText: "",
   idFormattedList: [],
   nameList: [],
   projectNameList: [],
@@ -23,6 +28,8 @@ const DEFAULT_FILTER_CRITERIA = {
   startDateSubmitted: null,
   endDateSubmitted: null
 };
+
+const FULL_TEXT_HEADERS = ["name", "projectName", "address"];
 
 const useStyles = createUseStyles(theme => ({
   heading3: { ...theme.heading3, textAlign: "center" },
@@ -67,13 +74,11 @@ const useStyles = createUseStyles(theme => ({
   tableContainer: {
     overflow: "auto",
     maxHeight: "30rem"
+  },
+  pagination: {
+    marginTop: "0.5rem"
   }
 }));
-
-const getDateOnly = date => {
-  const dateOnly = new Date(date).toDateString();
-  return new Date(dateOnly);
-};
 
 const getAddress = formInputs => {
   try {
@@ -83,11 +88,17 @@ const getAddress = formInputs => {
   }
 };
 
-const getComparator = (order, orderBy) => {
-  return order === "asc"
-    ? (a, b) => ascCompareBy(a, b, orderBy)
-    : (a, b) => -ascCompareBy(a, b, orderBy);
-};
+// The table's filterable, sortable columns (all but the select-all checkbox).
+// Filtering and sorting use them as column metadata.
+const DATA_COLUMNS = [
+  COLUMNS.id,
+  COLUMNS.name,
+  COLUMNS.projectName,
+  COLUMNS.address,
+  COLUMNS.dateCreated,
+  COLUMNS.dateModified,
+  COLUMNS.dateSubmitted
+];
 
 const ProjectsList = ({
   projects,
@@ -96,9 +107,6 @@ const ProjectsList = ({
 }) => {
   const theme = useTheme();
   const classes = useStyles(theme);
-  const [sortCriteria, setSortCriteria] = useState(DEFAULT_SORT_CRITERIA);
-  const [filterCriteria, setFilterCriteria] = useState(DEFAULT_FILTER_CRITERIA);
-
   const augmentedProjects = useMemo(
     () =>
       projects.map(project => ({
@@ -109,25 +117,18 @@ const ProjectsList = ({
     [projects]
   );
 
-  const sortedProjects = augmentedProjects.filter(p =>
-    filter(p, filterCriteria)
-  );
-  for (let i = 0; i < sortCriteria.length; i++) {
-    sortedProjects.sort(
-      getComparator(sortCriteria[i].direction, sortCriteria[i].field)
-    );
-  }
+  const grid = useGrid({
+    rows: augmentedProjects,
+    columns: DATA_COLUMNS,
+    fullTextHeaders: FULL_TEXT_HEADERS,
+    defaultFilterCriteria: DEFAULT_FILTER_CRITERIA,
+    defaultSortCriteria: DEFAULT_SORT_CRITERIA,
+    filterStorageKey: FEEDBACK_FILTER_CRITERIA_TAG,
+    sortStorageKey: FEEDBACK_SORT_CRITERIA_TAG
+  });
+  const { sortedRows: sortedProjects, currentRows: currentProjects } = grid;
 
-  const setSort = (orderBy, order) => {
-    const newSortCriteria = sortCriteria.filter(c => c.field != orderBy);
-    if (order !== null) {
-      // if order === null, removing this property from sort criteria,
-      // otherwise, adding the new sort criteria
-      newSortCriteria.push({ field: orderBy, direction: order });
-    }
-    setSortCriteria(newSortCriteria);
-  };
-
+  // Select-all covers every plan that matches the filters, on every page.
   const filteredIds = sortedProjects.map(p => p.id);
   const allFilteredSelected =
     filteredIds.length > 0 &&
@@ -171,90 +172,72 @@ const ProjectsList = ({
       ),
       colWidth: "3rem"
     },
-    {
-      id: "idFormatted",
-      label: "ID",
-      popupType: "string",
-      colWidth: "8rem"
-    },
-    {
-      id: "name",
-      label: "TDM Plan",
-      popupType: "string",
-      colWidth: "16rem"
-    },
-    {
-      id: "projectName",
-      label: "Development Project Name",
-      popupType: "string",
-      colWidth: "16rem"
-    },
-    {
-      id: "address",
-      label: "Address",
-      popupType: "string",
-      colWidth: "18rem"
-    },
-    {
-      id: "dateCreated",
-      label: "Created On",
-      popupType: "datetime",
-      startDatePropertyName: "startDateCreated",
-      endDatePropertyName: "endDateCreated",
-      colWidth: "12rem"
-    },
-    {
-      id: "dateModified",
-      label: "Last Saved",
-      popupType: "datetime",
-      startDatePropertyName: "startDateModified",
-      endDatePropertyName: "endDateModified",
-      colWidth: "12rem"
-    },
-    {
-      id: "dateSubmitted",
-      label: "Submitted",
-      popupType: "datetime",
-      startDatePropertyName: "startDateSubmitted",
-      endDatePropertyName: "endDateSubmitted",
-      colWidth: "12rem"
-    }
+    ...DATA_COLUMNS
   ];
 
   return (
     <div>
       <h3 className={classes.heading3}>Select Relevant TDM Plans</h3>
+      <div
+        style={{
+          display: projects.length > 0 ? "flex" : "none",
+          flexDirection: "row",
+          justifyContent: "flex-start",
+          width: "100vw"
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "row",
+            alignSelf: "center",
+            justifyContent: "center",
+            flexBasis: "33%"
+          }}
+        ></div>
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "row",
+            alignSelf: "center",
+            justifyContent: "center",
+            flexBasis: "33%"
+          }}
+        >
+          <TableSearchField
+            id="filterText"
+            label="Search TDM Plans"
+            placeholder="Search by TDM Plan Name, Development Project Name, Address"
+            value={grid.filterCriteria.filterText}
+            onChange={e => grid.setFilterText(e.target.value)}
+            width="38rem"
+            className={classes.searchBarWrapper}
+          />
+        </div>
+
+        <div>
+          <Button
+            onClick={grid.resetFiltersSort}
+            isDisplayed={true}
+            variant="tertiary"
+            disabled={grid.isFilterSortUnchanged}
+          >
+            RESET SEARCH / FILTER / SORT
+          </Button>
+        </div>
+      </div>
       <div className={classes.tableContainer}>
         <table className={classes.table}>
-          <colgroup>
-            {headerData.map(h => (
-              <col key={h.id} width={h.colWidth} />
-            ))}
-          </colgroup>
-          <thead className={classes.thead}>
-            <tr className={classes.tr}>
-              {headerData.map(header => (
-                <th key={header.id}>
-                  <ProjectTableColumnHeader
-                    projects={augmentedProjects}
-                    filter={filter}
-                    header={header}
-                    criteria={filterCriteria}
-                    setCriteria={setFilterCriteria}
-                    setSort={setSort}
-                    orderByOrdinal={getSortOrdinal(header, sortCriteria)}
-                    orderBy={sortCriteria[sortCriteria.length - 1].field}
-                    order={sortCriteria[sortCriteria.length - 1].direction}
-                    setCheckedProjectIds={null}
-                    setSelectAllChecked={null}
-                  />
-                </th>
-              ))}
-            </tr>
-          </thead>
+          <GridColumnHeaders
+            columns={headerData}
+            rows={augmentedProjects}
+            grid={grid}
+            theadClassName={classes.thead}
+            trClassName={classes.tr}
+          />
           <tbody className={classes.tbody}>
-            {sortedProjects.length ? (
-              sortedProjects.map(project => (
+            {currentProjects.length ? (
+              currentProjects.map(project => (
                 <tr key={project.id}>
                   <Td align="center">
                     <label
@@ -292,6 +275,11 @@ const ProjectsList = ({
           </tbody>
         </table>
       </div>
+      <GridPagination
+        pagination={grid}
+        totalRows={sortedProjects.length}
+        className={classes.pagination}
+      />
     </div>
   );
 };

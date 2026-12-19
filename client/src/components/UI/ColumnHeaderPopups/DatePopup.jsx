@@ -8,7 +8,7 @@ import DateRangePicker from "../DateRangePicker";
 import CloseBox from "../CloseBox";
 import { dateRangePropertyNames } from "./Helpers";
 
-const useStyles = createUseStyles(theme => ({
+const useStyles = createUseStyles(() => ({
   container: {
     display: "flex",
     flexDirection: "column"

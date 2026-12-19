@@ -2,6 +2,7 @@ import React, { useState, useEffect, useContext } from "react";
 import { createUseStyles, useTheme } from "react-jss";
 import * as accountService from "../../services/account.service";
 import { useToast } from "../../contexts/Toast";
+import { useNavigate } from "react-router-dom";
 import UserContext from "../../contexts/UserContext";
 import RolesTableRow from "./RolesTableRow";
 import TableSearchField from "../UI/TableSearchField";
@@ -109,6 +110,7 @@ const Roles = () => {
   const toast = useToast();
   const userContext = useContext(UserContext);
   const loggedInUserId = userContext.account?.id;
+  const navigate = useNavigate();
 
   useEffect(() => {
     const getAccounts = async () => {
@@ -125,9 +127,9 @@ const Roles = () => {
           );
           setFilteredAccounts(response.data);
         } else if (response.status === 401) {
-          setRedirectPath("/login");
+          navigate("/login");
         } else if (response.status === 403) {
-          setRedirectPath("/unauthorized");
+          navigate("/unauthorized");
         } else {
           setAccounts([]);
         }
@@ -136,7 +138,7 @@ const Roles = () => {
       }
     };
     getAccounts();
-  }, []);
+  }, [navigate]);
 
   const filt = (allAccounts, searchString) => {
     const str = searchString.toLowerCase();

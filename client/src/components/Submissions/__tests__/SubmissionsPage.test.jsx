@@ -9,8 +9,12 @@ import UserContext from "../../../contexts/UserContext";
 import * as projectService from "../../../services/project.service";
 import SubmissionsPage from "../SubmissionsPage";
 
+// These tests drive the whole page through several user actions and take
+// 2-4 s each on their own, close to Jest's 5 s default; under a parallel
+// full-suite run they can exceed it.
+jest.setTimeout(15000);
+
 jest.mock("../../../hooks/useSessionStorage", () => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const React = require("react");
   return (key, initialValue) => React.useState(initialValue);
 });

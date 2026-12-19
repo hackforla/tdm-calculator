@@ -186,7 +186,7 @@ const RolesArchive = () => {
   };
 
   return (
-    <div id="archivedAccountsTab" SclassName={classes.main}>
+    <div id="archivedAccountsTab" className={classes.main}>
       <div
         style={{
           display: "flex",

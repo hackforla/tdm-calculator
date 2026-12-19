@@ -427,7 +427,8 @@ ProjectTableColumnHeader.propTypes = {
   orderByOrdinal: PropTypes.number,
   setSort: PropTypes.func,
   setCheckedProjectIds: PropTypes.func,
-  setSelectAllChecked: PropTypes.func
+  setSelectAllChecked: PropTypes.func,
+  calculations: PropTypes.object
 };
 
 export default ProjectTableColumnHeader;
