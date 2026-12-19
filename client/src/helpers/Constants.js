@@ -10,6 +10,8 @@ const MANAGE_SUBMISSIONS_FILTER_CRITERIA_STORAGE_TAG =
   "manageSubmissionsFilterCriteria";
 const SUBMISSIONS_SORT_CRITERIA_STORAGE_TAG = "submissionsSortCriteria";
 const SUBMISSIONS_FILTER_CRITERIA_STORAGE_TAG = "submissionsFilterCriteria";
+const FEEDBACK_FILTER_CRITERIA_TAG = "feedbackFilterCriteria";
+const FEEDBACK_SORT_CRITERIA_TAG = "feedbackSortCriteria";
 
 const invoiceStatuses = [
   { value: 1, label: "Invoice Not Generated" },
@@ -43,6 +45,8 @@ export {
   MANAGE_SUBMISSIONS_FILTER_CRITERIA_STORAGE_TAG,
   SUBMISSIONS_SORT_CRITERIA_STORAGE_TAG,
   SUBMISSIONS_FILTER_CRITERIA_STORAGE_TAG,
+  FEEDBACK_FILTER_CRITERIA_TAG,
+  FEEDBACK_SORT_CRITERIA_TAG,
   invoiceStatuses,
   approvalStatuses,
   dros

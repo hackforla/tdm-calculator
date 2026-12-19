@@ -2,7 +2,7 @@ import React, { useMemo } from "react";
 import PropTypes from "prop-types";
 import { createUseStyles, useTheme } from "react-jss";
 import { formatDatetime, formatId } from "../../helpers/util";
-import { COLUMN_TYPE } from "../UI/ColumnHeaderPopups/Helpers";
+import { COLUMNS } from "../Projects/projectColumns";
 import {
   FEEDBACK_FILTER_CRITERIA_TAG,
   FEEDBACK_SORT_CRITERIA_TAG
@@ -11,6 +11,8 @@ import useGrid from "../UI/Grid/useGrid";
 import GridColumnHeaders from "../UI/Grid/GridColumnHeaders";
 import GridPagination from "../UI/Grid/GridPagination";
 import { Td, TdExpandable } from "../UI/TableData";
+import Button from "../Button/Button";
+import TableSearchField from "../UI/TableSearchField";
 
 const DEFAULT_SORT_CRITERIA = [{ field: "dateModified", direction: "desc" }];
 const DEFAULT_FILTER_CRITERIA = {
@@ -25,6 +27,8 @@ const DEFAULT_FILTER_CRITERIA = {
   startDateSubmitted: null,
   endDateSubmitted: null
 };
+
+const FULL_TEXT_HEADERS = ["name", "projectName", "address"];
 
 const useStyles = createUseStyles(theme => ({
   heading3: { ...theme.heading3, textAlign: "center" },
@@ -86,48 +90,13 @@ const getAddress = formInputs => {
 // The table's filterable, sortable columns (all but the select-all checkbox).
 // Filtering and sorting use them as column metadata.
 const DATA_COLUMNS = [
-  {
-    id: "idFormatted",
-    label: "ID",
-    popupType: COLUMN_TYPE.STRING,
-    colWidth: "8rem"
-  },
-  {
-    id: "name",
-    label: "TDM Plan",
-    popupType: COLUMN_TYPE.STRING,
-    colWidth: "16rem"
-  },
-  {
-    id: "projectName",
-    label: "Development Project Name",
-    popupType: COLUMN_TYPE.STRING,
-    colWidth: "16rem"
-  },
-  {
-    id: "address",
-    label: "Address",
-    popupType: COLUMN_TYPE.STRING,
-    colWidth: "18rem"
-  },
-  {
-    id: "dateCreated",
-    label: "Created On",
-    popupType: COLUMN_TYPE.DATETIME,
-    colWidth: "12rem"
-  },
-  {
-    id: "dateModified",
-    label: "Last Saved",
-    popupType: COLUMN_TYPE.DATETIME,
-    colWidth: "12rem"
-  },
-  {
-    id: "dateSubmitted",
-    label: "Submitted",
-    popupType: COLUMN_TYPE.DATETIME,
-    colWidth: "12rem"
-  }
+  COLUMNS.id,
+  COLUMNS.name,
+  COLUMNS.projectName,
+  COLUMNS.address,
+  COLUMNS.dateCreated,
+  COLUMNS.dateModified,
+  COLUMNS.dateSubmitted
 ];
 
 const ProjectsList = ({
@@ -150,6 +119,7 @@ const ProjectsList = ({
   const grid = useGrid({
     rows: augmentedProjects,
     columns: DATA_COLUMNS,
+    fullTextHeaders: FULL_TEXT_HEADERS,
     defaultFilterCriteria: DEFAULT_FILTER_CRITERIA,
     defaultSortCriteria: DEFAULT_SORT_CRITERIA,
     filterStorageKey: FEEDBACK_FILTER_CRITERIA_TAG,
@@ -207,6 +177,54 @@ const ProjectsList = ({
   return (
     <div>
       <h3 className={classes.heading3}>Select Relevant TDM Plans</h3>
+      <div
+        style={{
+          display: projects.length > 0 ? "flex" : "none",
+          flexDirection: "row",
+          justifyContent: "flex-start",
+          width: "100vw"
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "row",
+            alignSelf: "center",
+            justifyContent: "center",
+            flexBasis: "33%"
+          }}
+        ></div>
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "row",
+            alignSelf: "center",
+            justifyContent: "center",
+            flexBasis: "33%"
+          }}
+        >
+          <TableSearchField
+            id="filterText"
+            label="Search submissions"
+            placeholder="Search by TDM Plan Name, Development Project Name, Address"
+            value={grid.filterCriteria.filterText}
+            onChange={e => grid.setFilterText(e.target.value)}
+            width="38rem"
+            className={classes.searchBarWrapper}
+          />
+        </div>
+
+        <div>
+          <Button
+            onClick={grid.resetFiltersSort}
+            isDisplayed={true}
+            variant="tertiary"
+            disabled={grid.isFilterSortUnchanged}
+          >
+            RESET SEARCH / FILTER / SORT
+          </Button>
+        </div>
+      </div>
       <div className={classes.tableContainer}>
         <table className={classes.table}>
           <GridColumnHeaders

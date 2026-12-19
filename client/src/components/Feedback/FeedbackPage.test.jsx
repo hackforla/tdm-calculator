@@ -19,7 +19,7 @@ const account = {
 };
 
 describe("FeedbackPage", () => {
-  let commentLabel;
+  let subjectTextBox;
   let commentTextBox;
   let forwardToWebTeamCheckBox;
   let submitButton;
@@ -41,16 +41,16 @@ describe("FeedbackPage", () => {
       </ThemeProvider>
     );
 
-    commentLabel = screen.getByLabelText(/^Comment/i);
-    commentTextBox = screen.getByLabelText(/^Would you like your comment/i);
-    forwardToWebTeamCheckBox = screen.getByLabelText(
-      /^Would you like your comment/i
-    );
-    submitButton = screen.getByText(/^Submit/);
+    subjectTextBox = screen.getByRole("textbox", { name: /^Subject/i });
+    commentTextBox = screen.getByRole("textbox", { name: /^Comment/i });
+    forwardToWebTeamCheckBox = screen.getByRole("checkbox", {
+      name: /Also send my comment to the web team/i
+    });
+    submitButton = screen.getByRole("button", { name: /^Submit/ });
   });
 
   it("has fields for Feedback form", async () => {
-    expect(commentLabel).toBeVisible();
+    expect(subjectTextBox).toBeVisible();
     expect(commentTextBox).toBeVisible();
     expect(forwardToWebTeamCheckBox).toBeVisible();
     expect(submitButton).toBeVisible();
