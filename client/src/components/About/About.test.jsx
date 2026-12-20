@@ -1,6 +1,12 @@
 import React from "react";
 import "@testing-library/jest-dom";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor
+} from "@testing-library/react";
 import { createMemoryRouter, Link, RouterProvider } from "react-router-dom";
 import Logout from "components/Authorization/Logout";
 import NavBarLogin from "components/Layout/NavBarLogin";
@@ -201,6 +207,35 @@ test("confirming Logout discards About edits and signs out", async () => {
   expect(localStorage.getItem("currentUser")).toBe("null");
   expect(accountService.logout).toHaveBeenCalledTimes(1);
   expect(aboutService.post).not.toHaveBeenCalled();
+});
+
+test("successful Logout clears the account after leaving the Logout page", async () => {
+  let finishLogout;
+  accountService.logout.mockReturnValueOnce(
+    new Promise(resolve => {
+      finishLogout = resolve;
+    })
+  );
+  const router = await renderAbout();
+  enterEditMode();
+  changeTitle("Updated title");
+
+  fireEvent.click(screen.getByRole("link", { name: "Logout" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Proceed" }));
+  await screen.findByText("Logging out...");
+
+  await act(async () => {
+    await router.navigate(-1);
+  });
+  await screen.findByText("Original content");
+  await act(async () => {
+    finishLogout({});
+  });
+
+  expect(router.state.location.pathname).toBe("/about");
+  expect(screen.getByRole("link", { name: "Login" })).toBeInTheDocument();
+  expect(localStorage.getItem("currentUser")).toBe("null");
+  expect(accountService.logout).toHaveBeenCalledTimes(1);
 });
 
 test("adding a block triggers the warning", async () => {
