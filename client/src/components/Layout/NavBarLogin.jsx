@@ -75,10 +75,6 @@ const NavBarLogin = ({ classes, handleHamburgerMenuClick, setNavbarOpen }) => {
           pathname: `/logout`,
           state: { prevPath: location.pathname }
         }}
-        onClick={() => {
-          userContext.updateAccount(null);
-          handleHamburgerMenuClick;
-        }}
         onFocus={() => setNavbarOpen(true)}
         onBlur={() => setNavbarOpen(false)}
       >
