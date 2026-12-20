@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import PropTypes from "prop-types";
 import { createUseStyles, useTheme } from "react-jss";
-import { formatDatetime, formatId } from "../../helpers/util";
+import { formatDate, formatId } from "../../helpers/util";
 import { COLUMNS } from "../Projects/projectColumns";
 import {
   FEEDBACK_FILTER_CRITERIA_TAG,
@@ -257,9 +257,9 @@ const ProjectsList = ({
                   <TdExpandable>{project.name}</TdExpandable>
                   <TdExpandable>{project.projectName}</TdExpandable>
                   <TdExpandable>{project.address}</TdExpandable>
-                  <Td>{formatDatetime(project.dateCreated)}</Td>
-                  <Td>{formatDatetime(project.dateModified)}</Td>
-                  <Td>{formatDatetime(project.dateSubmitted)}</Td>
+                  <Td>{formatDate(project.dateCreated)}</Td>
+                  <Td>{formatDate(project.dateModified)}</Td>
+                  <Td>{formatDate(project.dateSubmitted)}</Td>
                 </tr>
               ))
             ) : (

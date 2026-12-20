@@ -90,6 +90,12 @@ export const COLUMNS = {
     label: <span className="sr-only">Project Options</span>,
     colWidth: "3rem"
   },
+  dateArchived: {
+    id: "archivedAt",
+    label: "Archived",
+    popupType: COLUMN_TYPE.DATETIME,
+    colWidth: "10rem"
+  },
   dateAssigned: {
     id: "dateAssigned",
     label: "Assigned",
