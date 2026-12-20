@@ -21,6 +21,11 @@ import VersionPopup from "./VersionPopup";
 import { useTheme } from "react-jss";
 
 const useStyles = createUseStyles(theme => ({
+  container: {
+    display: "flex",
+    alignItems: "top",
+    cursor: "pointer"
+  },
   iconFilter: {
     color: theme.colorWhite,
     flexShrink: 0,
@@ -68,14 +73,7 @@ const ColumnHeader = React.forwardRef((props, ref) => {
   const classes = useStyles(theme);
 
   return (
-    <div
-      ref={ref}
-      style={{
-        display: "flex",
-        alignItems: "top"
-      }}
-      onClick={onClick}
-    >
+    <div ref={ref} className={classes.container} onClick={onClick}>
       <span style={{ marginRight: "0.5rem" }}>{header.label}</span>
       {orderByOrdinal ? <span>{orderByOrdinal}</span> : null}
 
