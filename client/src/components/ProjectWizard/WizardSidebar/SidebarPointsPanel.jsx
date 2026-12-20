@@ -1,13 +1,10 @@
-import React, { useContext /*, { useEffect, useState } */ } from "react";
+import React from "react";
 import PropTypes from "prop-types";
 import SidebarProjectLevel from "./SidebarProjectLevel";
-// import EarnedPointsMetContainer from "./EarnedPointsMetContainer";
-import SidebarPoints from "./SidebarPoints";
 import EarnedPointsProgress from "./EarnedPointsProgress";
 import SidebarCart from "./SidebarCart";
 import ToolTip from "../../ToolTip/ToolTip";
 import { createUseStyles } from "react-jss";
-import ConfigContext from "../../../contexts/ConfigContext";
 
 const useStyles = createUseStyles(theme => ({
   resultsPanel: {
@@ -48,8 +45,6 @@ const useStyles = createUseStyles(theme => ({
 
 const SidebarPointsPanel = props => {
   const classes = useStyles();
-  const configContext = useContext(ConfigContext);
-  const useProgressDial = configContext.SIDEBAR_STYLE !== "LEGACY";
   const { rules, strategyRules, page } = props;
   let targetPointsRule = {};
   let earnedPointsRule = {};
@@ -81,32 +76,14 @@ const SidebarPointsPanel = props => {
         />
       </div>
       <hr className={classes.divider} />
-      {useProgressDial ? (
-        <div className={classes.calculationProgress}>
-          <EarnedPointsProgress
-            key={targetPointsRule.id}
-            rulesConfig={rulesConfig}
-            style={{ flexBasis: "25%", flexGrow: 0 }}
-          />
-        </div>
-      ) : (
-        <>
-          <div className={classes.resultsPanel}>
-            <SidebarPoints
-              key={targetPointsRule.id}
-              rule={targetPointsRule}
-              rulesConfig={rulesConfig}
-              tipText={targetPointsRule.description}
-            />
-            <SidebarPoints
-              key={earnedPointsRule.id}
-              rule={earnedPointsRule}
-              rulesConfig={rulesConfig}
-              tipText={earnedPointsRule.description}
-            />
-          </div>
-        </>
-      )}
+
+      <div className={classes.calculationProgress}>
+        <EarnedPointsProgress
+          key={targetPointsRule.id}
+          rulesConfig={rulesConfig}
+          style={{ flexBasis: "25%", flexGrow: 0 }}
+        />
+      </div>
 
       <div
         style={
