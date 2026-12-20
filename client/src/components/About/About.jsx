@@ -45,14 +45,14 @@ const About = () => {
   const blocker = useBlocker(shouldBlock);
 
   useEffect(() => {
-  if (!hasUnsavedChanges) return;
-  const handleBeforeUnload = e => {
-    e.preventDefault();
-    e.returnValue = "";
-  };
-  window.addEventListener("beforeunload", handleBeforeUnload);
-  return () => window.removeEventListener("beforeunload", handleBeforeUnload);
-}, [hasUnsavedChanges]);
+    if (!hasUnsavedChanges) return;
+    const handleBeforeUnload = e => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [hasUnsavedChanges]);
 
   const fetchAboutData = async () => {
     try {
