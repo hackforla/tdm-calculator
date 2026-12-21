@@ -4,7 +4,8 @@ import pick from "lodash/pick";
 import useSessionStorage from "../../../hooks/useSessionStorage";
 
 // Filter criteria keys for date ranges, e.g. startDateSubmitted, endDateCoO.
-const DATE_RANGE_KEY = /^(start|end)[A-Z]/;
+// const DATE_RANGE_KEY = /^(start|end)[A-Z]/;
+const DATE_RANGE_KEY = /^(start|end).*Date/;
 
 // Criteria saved in sessionStorage come back as JSON. Fill in keys missing
 // from criteria saved by older versions, and turn date-range values back into

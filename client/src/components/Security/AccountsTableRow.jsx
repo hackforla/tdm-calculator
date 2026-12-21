@@ -48,6 +48,9 @@ const RolesTableRow = ({
       >{`${account.lastName}, ${account.firstName}`}</td>
       <td className={classes.tdCenter}>{account?.numberOfProjects || "0"}</td>
       <td className={classes.tdCenter}>
+        {account?.numberOfSubmissions || "0"}
+      </td>
+      <td className={classes.tdCenter}>
         <input
           type="checkbox"
           value={true}

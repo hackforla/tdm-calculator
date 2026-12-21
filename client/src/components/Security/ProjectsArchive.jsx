@@ -1,12 +1,9 @@
 import React, { useEffect } from "react";
-import PropTypes from "prop-types";
 import { createUseStyles, useTheme } from "react-jss";
+import { useNavigate } from "react-router-dom";
 import * as projectService from "../../services/project.service";
-
 import { formatDate } from "helpers/util";
-import ContentContainerNoSidebar from "../Layout/ContentContainerNoSidebar";
 import { Td, TdExpandable } from "../UI/TableData";
-
 import { MdOutlineSearchOff } from "react-icons/md";
 import { COLUMNS } from "../Projects/projectColumns";
 import { formatId } from "../../helpers/util";
@@ -37,11 +34,19 @@ const DEFAULT_FILTER_CRITERIA = {
 };
 
 const useStyles = createUseStyles(theme => ({
+  main: {
+    display: "flex",
+    flexDirection: "column",
+    justifyContent: "flex-start",
+    alignItems: "center",
+    margin: "auto",
+    width: "100%"
+  },
   tableContainer: {
     overflow: "auto", // changed to allow Universal Select to show above the page container when expanded
     width: "calc(95vw - 20px)",
-    margin: "0px 1rem",
-    height: "calc(100vh - 175px - 7rem)"
+    margin: "10px 0px",
+    height: "calc(90vh - 300px)"
   },
   tableContainerTrueEmpty: {
     display: "flex",
@@ -153,9 +158,6 @@ const FULL_TEXT_HEADERS = ["name", "projectName", "address"];
 const fullName = (lastName, firstName) =>
   lastName ? `${lastName}, ${firstName}` : "";
 
-const fetchProjects = async () =>
-  (await projectService.getAllArchivedProjects()).data;
-
 // Adds the display fields the table shows, filters and sorts by.
 const toProjectRow = d => ({
   ...d,
@@ -168,11 +170,28 @@ const toProjectRow = d => ({
 });
 
 // Rendered as the "Archived Plans" tab of the Security page
-const ProjectsArchive = ({ contentContainerRef }) => {
+const ProjectsArchive = () => {
   // const [archivedProjects, setArchivedProjects] = useState([]);
   const theme = useTheme();
   const classes = useStyles(theme);
-  // const { add } = useToast();
+  const navigate = useNavigate();
+
+  const fetchProjects = async () => {
+    try {
+      const response = await projectService.getAllArchivedProjects();
+      if (response.status === 200) {
+        return response.data;
+      } else if (response.status === 401) {
+        navigate("/login");
+      } else if (response.status === 403) {
+        navigate("/unauthorized");
+      } else {
+        return [];
+      }
+    } catch (err) {
+      console.error(err.message);
+    }
+  };
 
   const { rows: projects, status } = useGridData(fetchProjects, toProjectRow);
 
@@ -246,124 +265,102 @@ const ProjectsArchive = ({ contentContainerRef }) => {
   );
 
   return (
-    <ContentContainerNoSidebar contentContainerRef={contentContainerRef}>
+    <div className={classes.main}>
       <div
-      // style={{
-      //   display: "flex",
-      //   flexDirection: "row",
-      //   flex: "1 1 auto",
-      //   width: "100%",
-      //   minHeight: 0
-      // }}
+        style={{
+          display: currentRows.length > 0 ? "flex" : "none",
+          flexDirection: "row",
+          justifyContent: "flex-start",
+          width: "100vw"
+        }}
       >
         <div
           style={{
             display: "flex",
-            flexDirection: "column",
-            justifyContent: "flex-start"
+            flexDirection: "row",
+            alignSelf: "center",
+            justifyContent: "center",
+            flexBasis: "33%"
+          }}
+        ></div>
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "row",
+            alignSelf: "center",
+            justifyContent: "center",
+            flexBasis: "33%"
           }}
         >
-          <div
-            style={{
-              display: projects.length > 0 ? "flex" : "none",
-              flexDirection: "row",
-              justifyContent: "flex-start",
-              width: "100vw"
-            }}
+          <TableSearchField
+            id="filterText"
+            label="Search submissions"
+            placeholder="Search by TDM Plan Name, Development Project Name, Address"
+            value={grid.filterCriteria.filterText}
+            onChange={e => grid.setFilterText(e.target.value)}
+            width="38rem"
+            className={classes.searchBarWrapper}
+          />
+        </div>
+        <div>
+          <Button
+            onClick={grid.resetFiltersSort}
+            isDisplayed={true}
+            variant="tertiary"
+            disabled={grid.isFilterSortUnchanged}
           >
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "row",
-                alignSelf: "center",
-                justifyContent: "center",
-                flexBasis: "33%"
-              }}
-            ></div>
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "row",
-                alignSelf: "center",
-                justifyContent: "center",
-                flexBasis: "33%"
-              }}
-            >
-              <TableSearchField
-                id="filterText"
-                label="Search submissions"
-                placeholder="Search by TDM Plan Name, Development Project Name, Address"
-                value={grid.filterCriteria.filterText}
-                onChange={e => grid.setFilterText(e.target.value)}
-                width="38rem"
-                className={classes.searchBarWrapper}
-              />
-            </div>
-
-            <div>
-              <Button
-                onClick={grid.resetFiltersSort}
-                isDisplayed={true}
-                variant="tertiary"
-                disabled={grid.isFilterSortUnchanged}
-              >
-                RESET SEARCH / FILTER / SORT
-              </Button>
-            </div>
-          </div>
-          <div>
-            <div
-              className={
-                hasNoMatchingProjects
-                  ? `${classes.tableContainer} ${classes.tableContainerNoMatch}`
-                  : hasNoProjects
-                    ? `${classes.tableContainer} ${classes.tableContainerTrueEmpty}`
-                    : classes.tableContainer
-              }
-            >
-              {hasNoMatchingProjects ? (
-                <div className={classes.tableHeaderScroller}>{table}</div>
-              ) : (
-                table
-              )}
-              {hasNoMatchingProjects && (
-                <div className={classes.emptyStateRegion}>
-                  <MdOutlineSearchOff
-                    className={classes.emptyStateIcon}
-                    aria-hidden="true"
-                  />
-                  <div
-                    className={`${classes.emptyStatePrimary} ${classes.emptyStateNoMatch}`}
-                  >
-                    No ArchivedTDM Plans with that search/filter/sort criteria
-                  </div>
-                </div>
-              )}
-              {hasNoProjects && (
-                <div className={classes.emptyStateRegion}>
-                  <div className={classes.emptyStatePrimary}>
-                    There are no archived TDM Plans.
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-          {status === "success" && (
-            <GridPagination
-              pagination={grid}
-              // An empty account still shows page "1", not "0"
-              totalRows={hasNoProjects ? 1 : sortedRows.length}
-              className={classes.paginationFooter}
-            />
-          )}
+            RESET SEARCH / FILTER / SORT
+          </Button>
         </div>
       </div>
-    </ContentContainerNoSidebar>
-  );
-};
 
-ProjectsArchive.propTypes = {
-  contentContainerRef: PropTypes.object
+      <div>
+        <div
+          className={
+            hasNoMatchingProjects
+              ? `${classes.tableContainer} ${classes.tableContainerNoMatch}`
+              : hasNoProjects
+                ? `${classes.tableContainer} ${classes.tableContainerTrueEmpty}`
+                : classes.tableContainer
+          }
+        >
+          {hasNoMatchingProjects ? (
+            <div className={classes.tableHeaderScroller}>{table}</div>
+          ) : (
+            table
+          )}
+          {hasNoMatchingProjects && (
+            <div className={classes.emptyStateRegion}>
+              <MdOutlineSearchOff
+                className={classes.emptyStateIcon}
+                aria-hidden="true"
+              />
+              <div
+                className={`${classes.emptyStatePrimary} ${classes.emptyStateNoMatch}`}
+              >
+                No ArchivedTDM Plans with that search/filter/sort criteria
+              </div>
+            </div>
+          )}
+          {hasNoProjects && (
+            <div className={classes.emptyStateRegion}>
+              <div className={classes.emptyStatePrimary}>
+                There are no archived TDM Plans.
+              </div>
+            </div>
+          )}
+        </div>
+        {status === "success" && (
+          <GridPagination
+            pagination={grid}
+            // An empty account still shows page "1", not "0"
+            totalRows={hasNoProjects ? 1 : sortedRows.length}
+            className={classes.paginationFooter}
+          />
+        )}
+      </div>
+    </div>
+  );
 };
 
 export default ProjectsArchive;

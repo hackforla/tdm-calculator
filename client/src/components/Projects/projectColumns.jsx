@@ -188,7 +188,7 @@ export const COLUMNS = {
   projectLevel: {
     id: "projectLevel",
     label: "Level",
-    popupType: COLUMN_TYPE.NUMBER,
+    popupType: COLUMN_TYPE.STRING_LIST, // Use STRING_LIST, so overlay doesn't use number logic on it
     colWidth: "10rem"
   },
   projectName: {
