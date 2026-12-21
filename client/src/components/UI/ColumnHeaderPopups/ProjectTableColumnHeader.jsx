@@ -5,7 +5,7 @@ import {
   MdOutlineSwitchRight,
   MdOutlineSwitchLeft
 } from "react-icons/md";
-import { COLUMN_TYPE, dateRangePropertyNames } from "./Helpers";
+import { COLUMN_TYPE, rangePropertyNames } from "./Helpers";
 import { createUseStyles } from "react-jss";
 import { Popover } from "react-tiny-popover";
 import DatePopup from "./DatePopup";
@@ -157,8 +157,11 @@ const ProjectTableColumnHeader = ({
     if (header.popupType === COLUMN_TYPE.BOOLEAN) {
       return criteria[header.id] !== null;
     }
-    if (header.popupType === COLUMN_TYPE.DATETIME) {
-      const { start, end } = dateRangePropertyNames(header.id);
+    if (
+      header.popupType === COLUMN_TYPE.NUMBER ||
+      header.popupType === COLUMN_TYPE.DATETIME
+    ) {
+      const { start, end } = rangePropertyNames(header.id);
       return criteria[start] || criteria[end];
     }
     if (header.popupType === COLUMN_TYPE.VISIBILITY) {

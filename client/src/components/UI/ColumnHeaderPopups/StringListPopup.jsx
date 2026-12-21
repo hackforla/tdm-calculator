@@ -106,7 +106,10 @@ const TextPopup = ({
   const selectOptions = [...new Set(filteredProjects.map(p => p[property]))]
     .filter(value => value !== null && value !== "")
     .sort((a, b) => {
-      return a.localeCompare(b, "en", { sensitivity: "base" });
+      /* Some numbers (e.g. projectLevel) are treated as strings, so make sure localeCompare operates on string types */
+      const aa = a.toString();
+      const bb = b.toString();
+      return aa.localeCompare(bb, "en", { sensitivity: "base" });
     })
     .sort(
       (a, b) => (initiallyChecked(b) ? 1 : 0) - (initiallyChecked(a) ? 1 : 0)

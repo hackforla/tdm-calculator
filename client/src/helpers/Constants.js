@@ -14,6 +14,12 @@ const FEEDBACK_FILTER_CRITERIA_TAG = "feedbackFilterCriteria";
 const FEEDBACK_SORT_CRITERIA_TAG = "feedbackSortCriteria";
 const ARCHIVED_PROJECTS_FILTER_CRITERIA_TAG = "archivedProjectsFilterCriteria";
 const ARCHIVED_PROJECTS_SORT_CRITERIA_TAG = "archivedProjectsSortCriteria";
+const ACCOUNTS_SORT_CRITERIA_STORAGE_TAG = "accountsSortCriteria";
+const ACCOUNTS_FILTER_CRITERIA_STORAGE_TAG = "accountsFilterCriteria";
+const ARCHIVED_ACCOUNTS_SORT_CRITERIA_STORAGE_TAG =
+  "archivedAccountsSortCriteria";
+const ARCHIVED_ACCOUNTS_FILTER_CRITERIA_STORAGE_TAG =
+  "archivedAccountsFilterCriteria";
 
 const invoiceStatuses = [
   { value: 1, label: "Invoice Not Generated" },
@@ -51,6 +57,10 @@ export {
   FEEDBACK_SORT_CRITERIA_TAG,
   ARCHIVED_PROJECTS_FILTER_CRITERIA_TAG,
   ARCHIVED_PROJECTS_SORT_CRITERIA_TAG,
+  ACCOUNTS_SORT_CRITERIA_STORAGE_TAG,
+  ACCOUNTS_FILTER_CRITERIA_STORAGE_TAG,
+  ARCHIVED_ACCOUNTS_SORT_CRITERIA_STORAGE_TAG,
+  ARCHIVED_ACCOUNTS_FILTER_CRITERIA_STORAGE_TAG,
   invoiceStatuses,
   approvalStatuses,
   dros
