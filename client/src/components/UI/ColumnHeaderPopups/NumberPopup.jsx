@@ -3,26 +3,77 @@ import PropTypes from "prop-types";
 import Button from "../../Button/Button";
 import RadioButton from "../RadioButton";
 import CloseBox from "../CloseBox";
+import { MdOutlineSearch } from "react-icons/md";
 import { createUseStyles, useTheme } from "react-jss";
-import { rangePropertyNames } from "./Helpers";
+import ToggleCheckbox from "components/UI/ToggleCheckbox";
+import { selectAllCheckboxes } from "helpers/util";
 
-const useStyles = createUseStyles(() => ({
+const useStyles = createUseStyles(theme => ({
   container: {
     display: "flex",
-    flexDirection: "column"
+    flexDirection: "column",
+    maxWidth: "25rem"
   },
   closeBox: {
     position: "absolute",
     top: "0",
     right: "0"
   },
-  input: {
-    width: "92%",
-    maxWidth: "92%"
+  searchBarWrapper: {
+    width: "100%",
+    position: "relative",
+    alignSelf: "center",
+    marginBottom: "0.5rem"
+  },
+  searchBar: {
+    maxWidth: "100%",
+    width: "100%",
+    padding: "8px 10px 8px 42px",
+    boxSizing: "border-box",
+    minHeight: "40px"
+    // marginRight: "0.5rem"
+  },
+  searchIcon: {
+    position: "absolute",
+    left: "10px",
+    top: "8px",
+    width: "24px",
+    height: "24px",
+    fontSize: "24px",
+    pointerEvents: "none"
+  },
+  listItem: {
+    display: "flex",
+    flexDirection: "row",
+    alignItems: "center",
+    height: "2rem",
+    gap: "0.2em",
+    "&:hover": {
+      backgroundColor: theme.colorRowHighlight
+    },
+    "& span": {
+      maxWidth: "25ch",
+      whiteSpace: "nowrap",
+      overflow: "hidden",
+      textOverflow: "ellipsis"
+    }
+  },
+  toggleButton: {
+    marginRight: "0",
+    marginTop: "4px",
+    marginBottom: "4px",
+    backgroundColor: "transparent",
+    border: "0",
+    cursor: "pointer",
+    textDecoration: "underline",
+    display: "flex",
+    fontWeight: "normal"
   }
 }));
 
 const NumberPopup = ({
+  projects,
+  filter,
   close,
   header,
   criteria,
@@ -40,46 +91,76 @@ const NumberPopup = ({
   const [newOrder, setNewOrder] = useState(
     header.id !== orderBy ? null : order
   );
-  const { start: minValuePropertyName, end: maxValuePropertyName } =
-    rangePropertyNames(property);
-
-  const [newMinValue, setNewMinValue] = useState(
-    criteria[minValuePropertyName]
+  const [selectedListItems, setSelectedListItems] = useState(
+    (criteria[header.id + "List"] || []).map(s => ({
+      value: s,
+      label: s
+    }))
   );
-  const [newMaxValue, setNewMaxValue] = useState(
-    criteria[maxValuePropertyName]
-  );
+  const [searchString, setSearchString] = useState("");
 
-  const setDefault = () => {
-    setNewMinValue(null);
-    setNewMaxValue(null);
-    setNewOrder(null);
-    if (setCheckedProjectIds) setCheckedProjectIds([]);
-    if (setSelectAllChecked) setSelectAllChecked(false);
+  const initiallyChecked = o => criteria[header.id + "List"].includes(o);
+  // To build the drop-down list, we want to apply all the criteria that
+  // are currently selected EXCEPT the criteria we are currently editing.
+  const listCriteria = { ...criteria, [header.id + "List"]: [] };
+  const filteredProjects = projects.filter(p => filter(p, listCriteria));
+
+  const selectOptions = [...new Set(filteredProjects.map(p => p[property]))]
+    .filter(value => value !== null && value !== "")
+    .toSorted()
+    .sort(
+      (a, b) => (initiallyChecked(b) ? 1 : 0) - (initiallyChecked(a) ? 1 : 0)
+    );
+
+  const filteredOptions = selectOptions
+    .filter(o => o !== null)
+    .filter(opt => opt.toString().includes(searchString));
+
+  const onChangeSearchString = e => {
+    setSearchString(e.target.value);
+  };
+
+  const handleCheckboxChange = e => {
+    const optionValue = Number(e.target.name);
+    if (!e.target.checked) {
+      const newSelectedListItems = selectedListItems.filter(
+        selectedOption => selectedOption.value !== optionValue
+      );
+      setSelectedListItems(newSelectedListItems);
+    } else {
+      const newSelectedListItems = [
+        ...selectedListItems,
+        { value: optionValue, label: optionValue }
+      ];
+      setSelectedListItems(newSelectedListItems);
+    }
+  };
+
+  const isChecked = optionValue => {
+    const checked = selectedListItems.find(
+      option => option.value === optionValue
+    );
+    return !!checked;
   };
 
   const applyChanges = () => {
+    let selectedValues = selectedListItems.map(sli => sli.value);
+
     setCriteria({
       ...criteria,
-      [minValuePropertyName]: newMinValue,
-      [maxValuePropertyName]: newMaxValue
+      [header.id + "List"]: selectedValues
     });
-
     setSort(header.id, newOrder);
-
     if (setCheckedProjectIds) setCheckedProjectIds([]);
     if (setSelectAllChecked) setSelectAllChecked(false);
     close();
   };
 
-  const handleInputChange = e => {
-    // An empty box means no limit; 0 is a real limit
-    const value = e.target.value === "" ? null : Number(e.target.value);
-    if (e.target.name === "minValue") {
-      setNewMinValue(value);
-    } else if (e.target.name === "maxValue") {
-      setNewMaxValue(value);
-    }
+  const setDefault = () => {
+    setNewOrder(null);
+    setSelectedListItems([]);
+    if (setCheckedProjectIds) setCheckedProjectIds([]);
+    if (setSelectAllChecked) setSelectAllChecked(false);
   };
 
   return (
@@ -110,31 +191,62 @@ const NumberPopup = ({
       <div
         style={{
           display: "flex",
-          flexDirection: "column",
           justifyContent: "space-between",
           alignItems: "baseline"
         }}
       >
-        <div>
-          <span>Minimum:&nbsp;</span>
-          <input
-            name="minValue"
-            type="number"
-            onChange={handleInputChange}
-            value={newMinValue ?? ""}
-            className={classes.input}
-          />
+        <div style={{ display: "flex" }}>
+          <button
+            className={classes.toggleButton}
+            onClick={() =>
+              selectAllCheckboxes(filteredOptions, setSelectedListItems)
+            }
+          >
+            Select all {filteredOptions.length}
+          </button>
+          <div style={{ display: "flex", alignItems: "center" }}>|</div>
+          <button
+            className={classes.toggleButton}
+            onClick={() => setSelectedListItems([])}
+          >
+            Clear
+          </button>
         </div>
-        <div>
-          <span>Maximum:&nbsp;</span>
-          <input
-            name="maxValue"
-            type="number"
-            onChange={handleInputChange}
-            value={newMaxValue ?? ""}
-            className={classes.input}
-          />
-        </div>
+        <div>{`${selectedListItems.length}  selected`}</div>
+      </div>
+      <div className={classes.searchBarWrapper}>
+        <input
+          type="text"
+          value={searchString}
+          onChange={onChangeSearchString}
+          className={classes.searchBar}
+        />
+        <MdOutlineSearch className={classes.searchIcon} alt="Search Icon" />
+      </div>
+      <div style={{ overflow: "auto", maxHeight: "12rem" }}>
+        {/* <pre>{JSON.stringify(selectedListItems, null, 2)}</pre> */}
+        {/*  <pre>{JSON.stringify(options, null, 2)}</pre> */}
+
+        {filteredOptions.map(o => {
+          const checked = isChecked(o);
+          return (
+            <div key={o} className={classes.listItem}>
+              <ToggleCheckbox
+                checked={checked}
+                onChange={() =>
+                  handleCheckboxChange({
+                    target: {
+                      name: o,
+                      checked: !isChecked(o)
+                    }
+                  })
+                }
+                label={o}
+              />
+              <span>{o}</span>
+            </div>
+          );
+        })}
       </div>
 
       <hr style={{ width: "100%" }} />

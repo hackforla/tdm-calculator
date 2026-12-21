@@ -33,14 +33,12 @@ const getDateOnly = date => {
 
 const matchesList = (list, value) =>
   !list?.length ||
-  list
-    .map(n => n.toString().toLowerCase())
-    .includes((value || "").toString().toLowerCase());
+  list.map(n => n.toLowerCase()).includes((value || "").toLowerCase());
 
 // Names of the filter-criteria properties that hold the start and end of a
 // date column's range filter, e.g. "dateCreated" -> "startDateCreated" and
 // "endDateCreated".
-export const rangePropertyNames = id => {
+export const dateRangePropertyNames = id => {
   const suffix = id.charAt(0).toUpperCase() + id.slice(1);
   return { start: "start" + suffix, end: "end" + suffix };
 };
@@ -180,22 +178,20 @@ export const filterUniversal = (
         break;
       case COLUMN_TYPE.DATETIME: {
         // Apply date range filtering logic
-        const { start, end } = rangePropertyNames(propertyName);
+        const { start, end } = dateRangePropertyNames(propertyName);
         if (!matchesDateRange(p[propertyName], criteria[start], criteria[end]))
           return false;
         break;
       }
-      case COLUMN_TYPE.NUMBER: {
-        // Keep values from the minimum to the maximum, both included. A
-        // missing (null or undefined) limit means no limit on that side.
-        const { start, end } = rangePropertyNames(propertyName);
-        const value = p[propertyName];
-        if (criteria[start] != null && value < Number(criteria[start]))
+      case COLUMN_TYPE.NUMBER:
+        // Apply number filtering logic
+        if (
+          criteria[propertyName + "List"]?.length > 0 &&
+          !criteria[propertyName + "List"].includes(p[propertyName])
+        ) {
           return false;
-        if (criteria[end] != null && value > Number(criteria[end]))
-          return false;
+        }
         break;
-      }
       case COLUMN_TYPE.SHARED:
         // Apply shared status filtering logic
         if (

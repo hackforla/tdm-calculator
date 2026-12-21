@@ -3,13 +3,13 @@ import PropTypes from "prop-types";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { createUseStyles, useTheme } from "react-jss";
 import ContentContainerNoSidebar from "../Layout/ContentContainerNoSidebar";
-import AccountsPage from "./AccountsPage";
+import Roles from "./Roles";
 import RolesArchive from "./RolesArchive";
 import ProjectsArchive from "./ProjectsArchive";
 
 // Each tab's id is also its URL segment: /security/<id>
 const SECURITY_TABS = [
-  { id: "accounts", label: "Active Accounts", Component: AccountsPage },
+  { id: "accounts", label: "Active Accounts", Component: Roles },
   {
     id: "archived-accounts",
     label: "Archived Accounts",

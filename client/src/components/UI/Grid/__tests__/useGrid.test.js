@@ -6,17 +6,14 @@ import { COLUMN_TYPE } from "../../ColumnHeaderPopups/Helpers";
 const COLUMNS = [
   { id: "name", popupType: COLUMN_TYPE.STRING },
   { id: "dateSubmitted", popupType: COLUMN_TYPE.DATETIME },
-  { id: "projectLevel", popupType: COLUMN_TYPE.STRING_LIST },
-  { id: "units", popupType: COLUMN_TYPE.NUMBER }
+  { id: "projectLevel", popupType: COLUMN_TYPE.NUMBER }
 ];
 const DEFAULT_FILTER_CRITERIA = {
   filterText: "",
   nameList: [],
   startDateSubmitted: null,
   endDateSubmitted: null,
-  projectLevelList: [],
-  startUnits: null,
-  endUnits: null
+  projectLevelList: []
 };
 const DEFAULT_SORT_CRITERIA = [{ field: "name", direction: "asc" }];
 const FULL_TEXT_HEADERS = ["name"];
@@ -25,8 +22,7 @@ const rows = Array.from({ length: 12 }, (_, index) => ({
   id: index + 1,
   name: `Plan ${String(index + 1).padStart(2, "0")}`,
   dateSubmitted: `2024-01-${String(index + 1).padStart(2, "0")}`,
-  projectLevel: index % 3,
-  units: index
+  projectLevel: index % 3
 }));
 
 const renderGrid = () =>
@@ -104,29 +100,6 @@ describe("useGrid", () => {
     expect(result.current.currentPage).toBe(1);
     // "Plan 1" matches Plan 10, 11 and 12
     expect(result.current.currentRows.map(r => r.id)).toEqual([10, 11, 12]);
-  });
-
-  test("number range filter includes both limits", () => {
-    const { result } = renderGrid();
-
-    act(() =>
-      result.current.setFilter({
-        ...result.current.filterCriteria,
-        startUnits: 0,
-        endUnits: 2
-      })
-    );
-    // units 0, 1 and 2; a limit of 0 is not treated as "no limit"
-    expect(result.current.sortedRows.map(r => r.id)).toEqual([1, 2, 3]);
-
-    act(() =>
-      result.current.setFilter({
-        ...result.current.filterCriteria,
-        startUnits: 10,
-        endUnits: null
-      })
-    );
-    expect(result.current.sortedRows.map(r => r.id)).toEqual([11, 12]);
   });
 
   test("passes the filter to the header popups", () => {
