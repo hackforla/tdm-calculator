@@ -89,6 +89,7 @@ const useStyles = createUseStyles(theme => ({
   },
   table: {
     minWidth: "100%",
+    width: "100%",
     tableLayout: "fixed"
   },
   tr: {
@@ -99,25 +100,34 @@ const useStyles = createUseStyles(theme => ({
     textAlign: "left"
   },
   tdCenter: {
-    padding: "0.2em",
     textAlign: "center"
   },
   thead: {
+    position: "sticky",
+    top: 0,
+    zIndex: 1,
     fontWeight: "bold",
     backgroundColor: theme.colorDarkNavy,
     color: theme.colorWhite,
-    position: "sticky",
-    top: "0",
-    "& th": {
-      padding: "0.4em"
+    "& tr th": {
+      padding: ".4em"
     }
   },
   theadLabel: {
     cursor: "pointer"
   },
   tbody: {
+    background: theme.colorWhite,
+    "& tr": {
+      borderBottom: `1px solid ${theme.colorMediumGray}`
+    },
     "& tr td": {
-      padding: ".4em"
+      padding: "12px",
+      verticalAlign: "top"
+    },
+    "& tr th": {
+      padding: "12px",
+      verticalAlign: "top"
     },
     "& tr:hover": {
       background: theme.colorDeselect
