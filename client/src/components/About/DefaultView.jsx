@@ -9,10 +9,15 @@ const useStyles = createUseStyles({
     fontSize: "14px",
     padding: " 0 0.4em",
     color: "#00F"
+  },
+  subheading: {
+    fontSize: "20px",
+    margin: "1em 0"
   }
 });
 
 const DefaultView = ({ aboutList }) => {
+  const classes = useStyles();
   if (!aboutList || aboutList?.length === 0) {
     return null;
   }
@@ -20,7 +25,7 @@ const DefaultView = ({ aboutList }) => {
     <>
       {aboutList.map(about => (
         <div key={about.id}>
-          <h3>{about.title}</h3>
+          <h2 className={classes.subheading}>{about.title}</h2>
           <Interweave
             transform={TransformExternalLink}
             content={about.content}
@@ -45,12 +50,15 @@ DefaultView.propTypes = {
 
 function TransformExternalLink(node, children) {
   const classes = useStyles();
-  if (node.tagName == "A" && !node.getAttribute("href").startsWith("/")) {
-    node.setAttribute("target", "_blank");
-    node.setAttribute("rel", "noopener noreferrer");
+  const href = node.getAttribute("href") || "";
+  if (
+    node.tagName == "A" &&
+    !href.startsWith("/") &&
+    !href.toLowerCase().startsWith("mailto:")
+  ) {
     return (
       <span>
-        <a href={node.getAttribute("href")} target="external">
+        <a href={href} target="_blank" rel="noopener noreferrer">
           {children}
           <MdLaunch className={classes.externalLinkIcon} />
         </a>

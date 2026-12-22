@@ -31,17 +31,16 @@ The City will benefit by having more time to review edge cases for building deve
 - Web Server Runtime: [Node](https://nodejs.org/en/)
 - Web API Server Library: [Express](https://expressjs.com/)
 - Client JavaScript Library: [React](https://reactjs.org/)
-- Scaffolding for Client Application: [Create React App](https://facebook.github.io/create-react-app/docs/getting-started)
+- Build Tool for Client Application: [Vite](https://vite.dev/)
 - JavaScript Unit Test Framework: [Jest](https://jestjs.io/)
 - Database Engine: [Microsoft SQL Server](http://www.sqlservertutorial.net/) / [Tutorial](http://www.sqlservertutorial.net/)
 
-## How to Contribute
-
+### If you need to create an issue to report a bug, and you are not on the team
 - [Join the team](https://github.com/hackforla/tdm-calculator/wiki/Joining-the-TDM-Calculator--Team) on the Hack for LA Slack channel (#tdm-calculator), or at our weekly hack night on Tuesdays in [Hack for LA](https://www.hackforla.org/)!
 
+## How to Contribute
 - To contribute to the code, see [Contributing](https://github.com/hackforla/tdm-calculator/wiki/Contributing-Code).
-
-### If you need to create an issue to report a bug, and you are not on the team
+- For internal server API docs, see [API Documentation](docs/api-documentation.md).
 
 1. Access the [Issues tab](https://github.com/hackforla/tdm-calculator/issues), click "New Issue", and use the bug issue template to report it:
 

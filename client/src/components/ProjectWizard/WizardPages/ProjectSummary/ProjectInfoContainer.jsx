@@ -4,15 +4,17 @@ import { createUseStyles } from "react-jss";
 import ProjectInfo from "./ProjectInfo";
 import { getRule } from "../../helpers";
 import ProjectInfoList from "./ProjectInfoList";
+import { useParams } from "react-router-dom";
+import { formatId } from "helpers/util";
 
 const useStyles = createUseStyles({
   projectInfoContainer: {
-    margin: "70px auto 0",
+    margin: "24px auto 0",
     width: "100%",
     minHeight: "100px"
   },
   textProjectInfoHeader: {
-    color: "#000000",
+    color: "theme.colorLADOTBlack",
     fontSize: "24px",
     fontFamily: "Calibri",
     fontWeight: 700,
@@ -28,9 +30,9 @@ const useStyles = createUseStyles({
   projectInfoDetailsContainer: {
     paddingTop: "6px",
     paddingLeft: "12px",
-    display: "flex",
-    flexDirection: "row",
-    flexWrap: "wrap",
+    display: "grid",
+    gridTemplateColumns: "1fr 1fr",
+    columnGap: "2rem",
     maxWidth: "100%",
     minHeight: "55px",
     rowGap: "1.1rem"
@@ -39,6 +41,9 @@ const useStyles = createUseStyles({
     margin: ".7em 0",
     border: "0",
     borderTop: "1px solid #E7EBF0"
+  },
+  projectIdRight: {
+    gridColumn: "2"
   }
 });
 
@@ -54,16 +59,23 @@ const ProjectInfoContainer = props => {
   const parcelNumbers = getRule(rules, "APN");
   const versionNumber = getRule(rules, "VERSION_NO");
 
+  const params = useParams();
+  const projectID = params?.projectId
+    ? formatId(Number(params.projectId))
+    : null;
+
   return (
     <div className={classes.projectInfoContainer}>
-      <hr className={classes.line} />
       <div className={classes.projectInfoDetailsContainer}>
         {projectAddress && (
           <ProjectInfo name={projectAddress.name} rule={projectAddress} />
         )}
-        <ProjectInfoList name={"PARCEL # (AIN)"} rule={parcelNumbers} />
         {buildingPermit && (
           <ProjectInfo name={buildingPermit.name} rule={buildingPermit} />
+        )}
+        <ProjectInfoList name={"PARCEL # (AIN)"} rule={parcelNumbers} />
+        {caseNumberLADOT && (
+          <ProjectInfo name={caseNumberLADOT.name} rule={caseNumberLADOT} />
         )}
         {versionNumber && (
           <ProjectInfo name={versionNumber.name} rule={versionNumber} />
@@ -74,8 +86,10 @@ const ProjectInfoContainer = props => {
             rule={caseNumberPlanning}
           />
         )}
-        {caseNumberLADOT && (
-          <ProjectInfo name={caseNumberLADOT.name} rule={caseNumberLADOT} />
+        {projectID && (
+          <div className={classes.projectIdRight}>
+            <ProjectInfo name="TDM Plan ID #" rule={{ value: projectID }} />
+          </div>
         )}
       </div>
     </div>

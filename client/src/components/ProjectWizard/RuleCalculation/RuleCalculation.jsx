@@ -1,13 +1,19 @@
 import React, { useState } from "react";
 import PropTypes from "prop-types";
-import { createUseStyles, useTheme } from "react-jss";
+import { createUseStyles } from "react-jss";
 import ToolTipIcon from "../../ToolTip/ToolTipIcon";
-// import ToolTip from "../../ToolTip/ToolTip";
 import clsx from "clsx";
 import Popup from "reactjs-popup";
-import { MdClose } from "react-icons/md";
+import CloseBox from "../../UI/CloseBox";
+import { sanitizeHtml } from "helpers/SanitizeRichText";
+import { useReplaceAriaAttribute } from "hooks/useReplaceAriaAttribute";
 
 const useStyles = createUseStyles(theme => ({
+  closeBox: {
+    position: "absolute",
+    top: "0",
+    right: "0"
+  },
   field: {
     margin: "1em",
     display: "flex",
@@ -189,7 +195,6 @@ const RuleCalculation = ({
   },
   onPropInputChange
 }) => {
-  const theme = useTheme();
   const classes = useStyles();
 
   // The validationErrors property of the rule indicates whether the
@@ -208,6 +213,19 @@ const RuleCalculation = ({
   const onBlur = () => {
     setShowValidationErrors(true);
   };
+
+  const elementId = `context-menu-button-${code}`;
+  const popupContentId = `popup-content-${elementId}`;
+  useReplaceAriaAttribute({
+    elementId,
+    deps: [code],
+    attrToRemove: "aria-describedby",
+    attrToAdd: "aria-controls",
+    value: popupContentId
+  });
+
+  // Sanitize DangerouslySetInnerHtml with DomPurify
+  const cleanDescription = sanitizeHtml(description);
 
   return (
     <React.Fragment>
@@ -347,7 +365,7 @@ const RuleCalculation = ({
               {description ? (
                 <Popup
                   trigger={
-                    <span style={{ cursor: "pointer" }}>
+                    <span id={elementId} style={{ cursor: "pointer" }}>
                       <ToolTipIcon id={id.toString()} />
                     </span>
                   }
@@ -357,23 +375,17 @@ const RuleCalculation = ({
                 >
                   {close => {
                     return (
-                      <div style={{ margin: "1rem" }}>
-                        <button
-                          style={{
-                            backgroundColor: "transparent",
-                            color: theme.colors.secondary.gray,
-                            border: "none",
-                            position: "absolute",
-                            top: "0",
-                            right: "0",
-                            cursor: "pointer"
-                          }}
+                      <div id={popupContentId} style={{ margin: "1rem" }}>
+                        <CloseBox
                           onClick={close}
-                        >
-                          <MdClose style={{ height: "20px", width: "20px" }} />
-                        </button>
+                          aria-label="Close popup"
+                          className={classes.closeBox}
+                        />
+                        {/* DangerouslySetInnerHtml was clean here with DomPurify.  
+                         Please reference Decision Records for more details: 
+                         https://github.com/hackforla/tdm-calculator/wiki/Decision-Records */}
                         <div
-                          dangerouslySetInnerHTML={{ __html: description }}
+                          dangerouslySetInnerHTML={{ __html: cleanDescription }}
                         />
                       </div>
                     );

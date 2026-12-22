@@ -1,8 +1,10 @@
-import React from "react";
+import React, { useEffect } from "react";
+import PropTypes from "prop-types";
 import { createUseStyles } from "react-jss";
+import { MdLaunch } from "react-icons/md";
 import ContentContainer from "./Layout/ContentContainer";
 
-const useStyles = createUseStyles({
+const useStyles = createUseStyles(theme => ({
   privacyContent: {
     padding: "0 2em 1em 2em"
   },
@@ -43,30 +45,60 @@ const useStyles = createUseStyles({
     width: "21.15%"
   },
   addressParagraph: {
-    marginBottom: "0px"
+    marginBottom: "0px",
+    textAlign: "center"
   },
   tdmWizardPageSubtitle: {
     marginTop: "o.5em",
     marginBottom: "1em",
-    textAlign: "center",
+    textAlign: "left",
     fontWeight: "bold",
     fontStyle: "normal"
+  },
+  spacedParagraph: {
+    marginBottom: "1em"
+  },
+  externalLinkIcon: {
+    fontSize: "14px",
+    padding: " 0 0.4em",
+    color: theme.colorLinkBlue
   }
-});
+}));
+
+const ExternalWebLink = ({ href, children }) => {
+  const classes = useStyles();
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer">
+      {children}
+      <MdLaunch className={classes.externalLinkIcon} />
+    </a>
+  );
+};
+
+ExternalWebLink.propTypes = {
+  href: PropTypes.string.isRequired,
+  children: PropTypes.node.isRequired
+};
 
 const PrivacyPolicy = () => {
+  useEffect(() => {
+    document.body.scrollTop = 0;
+    document.documentElement.scrollTop = 0;
+  }, []);
+
   const classes = useStyles();
+
   return (
     <ContentContainer>
       <div className={classes.privacyContent}>
         <h1 className={classes.title}>Privacy Policy</h1>
 
         <div className={classes.privacyPolicyContent}>
-          <h3 className={classes.tdmWizardPageSubtitle}>
+          <h2 className={classes.tdmWizardPageSubtitle}>
             We respect your privacy and recognize that we must maintain and use
             your information responsibly.
-          </h3>
-          <p className={classes.indented}>
+          </h2>
+          <p>
             <a href="https://tdm.ladot.lacity.org">TDM Calculator</a> is a City
             of Los Angeles Review Tool managed by Hack for LA which is a project
             (of Civic Tech Structure, Inc. (&#34;Civic Tech Structure&#34;,
@@ -80,8 +112,8 @@ const PrivacyPolicy = () => {
 
           <h2 style={{ fontWeight: "bold" }}>Overview</h2>
           <p className={classes.indented}>
-            We allow for users to Create accounts and to save projects and save
-            that information within our databases. We may collect information
+            We allow for users to create accounts and to save TDM Plans and
+            project information within our databases. We may collect information
             from you when you visit and take actions on our website. We use this
             information to provide the services you&#39;ve requested. We utilize
             cookies (such as those stored by Google Analytics) to provide a
@@ -128,7 +160,7 @@ const PrivacyPolicy = () => {
             </li>
           </div>
           <br />
-          <p className={classes.indented}>
+          <p className={`${classes.indented} ${classes.spacedParagraph}`}>
             None of the information we collect about you when you visit
             <span> </span>
             <a href="https://tdm.ladot.lacity.org ">
@@ -137,7 +169,7 @@ const PrivacyPolicy = () => {
             is personally identifiable unless you submit your contact
             information in the form on the Contact Us submit page.
           </p>
-          <p className={classes.indented}>
+          <p className={`${classes.indented} ${classes.spacedParagraph}`}>
             We use this non personally identifiable information to understand
             how the
             <span> </span>
@@ -170,38 +202,38 @@ const PrivacyPolicy = () => {
           </div>
 
           <h3 className={classes.sectionSpacingIndented}>
-            Saving projects account at <span> </span>
+            Saving TDM Plans account at <span> </span>
             <a href="https://tdm.ladot.lacity.org ">
               https://tdm.ladot.lacity.org
             </a>{" "}
           </h3>
 
-          <p className={classes.indented}>
-            All saved projects will be saved with all the inputs filled out as
+          <p className={`${classes.indented} ${classes.spacedParagraph}`}>
+            All saved TDM Plans will be saved with all the inputs filled out as
             well as with name of the user creating it
           </p>
 
           <p className={classes.indented}>
-            Approve “admin accounts” will be able to view but not edit user
-            projects, and will be able to see the name of the user who created
-            the account. No other account information will be viewable
+            Admin accounts will be able to view but not edit user TDM Plans, and
+            will be able to see the name of the user who created the account. No
+            other account information will be viewable
           </p>
 
           <h3 className={classes.sectionSpacingIndented}>
-            Filling in Webforms such as Contact Us
+            Filling in Webforms such as Feedback.
           </h3>
-
-          <p className={classes.indented}>We have a form for feedback.</p>
-          <p className={classes.indented}>
-            When you submit the contact us form, your comment, and any other
-            data you submit, will be sent to Hack for LA and the City of Los
-            Angeles to be stored as part of the public record. The data included
-            here is limited to the fields filled out in the form, which includes
-            the user’s name, e-mail address, and comment. No other user data
-            such as logins, passwords, or saved projects will be included.
+          <p className={`${classes.indented} ${classes.spacedParagraph}`}>
+            When you submit the Feedback form, your Username, email address,
+            subject line, comment, and any TDM Plan IDs you select will be sent
+            to will be sent to the Los Angeles Department of Transportation
+            staff.
           </p>
-          <p className={classes.indented}>
-            Any questions you submit may be displayed in a FAQ document or page.
+          <p className={`${classes.indented} ${classes.spacedParagraph}`}>
+            No other user data such as passwords will be included.
+          </p>
+          <p className={`${classes.indented} ${classes.spacedParagraph}`}>
+            Any questions you submit may be displayed in a FAQ document or page
+            after they are anonymized.
           </p>
           <p className={classes.indented}>
             We use the personal data we collect to understand how people ask us
@@ -246,36 +278,36 @@ const PrivacyPolicy = () => {
 
           <h3 className={classes.sectionSpacingIndented}>Google Analytics</h3>
 
-          <p className={classes.indented}>
+          <p className={`${classes.indented} ${classes.spacedParagraph}`}>
             We use Google Analytics to understand how visitors use our site and
             to gather aggregate performance metrics.
           </p>
-          <p className={classes.indented}>
+          <p className={`${classes.indented} ${classes.spacedParagraph}`}>
             We’ve set up Google Analytics so that it doesn’t collect your full
             IP address.
           </p>
-          <p className={classes.indented}>
+          <p className={`${classes.indented} ${classes.spacedParagraph}`}>
             We don’t collect any personally identifiable information using
             Google Analytics, and we do not combine the information collected
             through Google Analytics with any personally identifiable
             information.
           </p>
-          <p className={classes.indented}>
+          <p className={`${classes.indented} ${classes.spacedParagraph}`}>
             Google Analytics places a cookie on your web browser to identify you
             as a unique user. This cookie cannot be used by anyone but Google.
             Google&#39;s ability to use and share information collected by
             Google Analytics about your visits to this site is restricted by the{" "}
-            <a href="https://marketingplatform.google.com/about/analytics/terms/us/">
+            <ExternalWebLink href="https://marketingplatform.google.com/about/analytics/terms/us/">
               Google Analytics Terms of Use
-            </a>{" "}
+            </ExternalWebLink>{" "}
             and the{" "}
-            <a href="https://policies.google.com/privacy">
+            <ExternalWebLink href="https://policies.google.com/privacy">
               Google Privacy Policy
-            </a>
+            </ExternalWebLink>
             .{" "}
           </p>
 
-          <p className={classes.indented}>
+          <p className={`${classes.indented} ${classes.spacedParagraph}`}>
             Google Analytics, Google has developed the Google Analytics opt-out
             browser add-on for the Google Analytics JavaScript (ga.js,
             analytics.js, dc.js). This add-on instructs the Google Analytics
@@ -286,22 +318,22 @@ const PrivacyPolicy = () => {
           </p>
           <p className={classes.indented}>
             Visit{" "}
-            <a href="https://tools.google.com/dlpage/gaoptout/">
+            <ExternalWebLink href="https://tools.google.com/dlpage/gaoptout/">
               https://tools.google.com/dlpage/gaoptout/
-            </a>
+            </ExternalWebLink>
             <span> </span>for more info on how to opt out.
           </p>
           <h2 className={classes.sectionSpacing}>
             Cookies and Other Tracking Technologies
           </h2>
 
-          <p className={classes.indented}>
+          <p className={`${classes.indented} ${classes.spacedParagraph}`}>
             Cookies are small text files that websites place on the computers
             and mobile devices of people who visit those websites. Pixel tags
             (also called web beacons) are small blocks of code placed on
             websites and emails.
           </p>
-          <p className={classes.indented}>
+          <p className={`${classes.indented} ${classes.spacedParagraph}`}>
             We use cookies and other technologies like pixel tags to remember
             your preferences, enhance your online experience, and to gather data
             on how you use our Sites to improve the way we promote our content,
@@ -314,7 +346,7 @@ const PrivacyPolicy = () => {
           <h3 className={classes.sectionSpacingIndented}>
             Third party service providers
           </h3>
-          <p className={classes.indented}>
+          <p className={`${classes.indented} ${classes.spacedParagraph}`}>
             We use third-party service providers to track and analyze
             statistical usage and volume information from our Site users. These
             third-party service providers use persistent Cookies to help us to
@@ -323,9 +355,18 @@ const PrivacyPolicy = () => {
           </p>
           <p className={classes.indented}>
             Third-party service providers we may use include{" "}
-            <a href="https://analytics.google.com/">Google Analytics</a>,{" "}
-            <a href="https://mixpanel.com/">Mixpanel</a>,{" "}
-            <a href="https://www.hotjar.com/">Hotjar</a>.
+            <ExternalWebLink href="https://analytics.google.com/">
+              Google Analytics
+            </ExternalWebLink>
+            ,{" "}
+            <ExternalWebLink href="https://mixpanel.com/">
+              Mixpanel
+            </ExternalWebLink>
+            ,{" "}
+            <ExternalWebLink href="https://www.hotjar.com/">
+              Hotjar
+            </ExternalWebLink>
+            .
           </p>
           <h3 className={classes.sectionSpacingIndented}>
             How to opt-out of the use of cookies
@@ -336,10 +377,12 @@ const PrivacyPolicy = () => {
             any other site, you can do so through your browser setting. The
             ‘Help’ function in your browser should explain how. Alternatively,
             you can visit{" "}
-            <a href="http://www.aboutcookies.org">www.aboutcookies.org</a>,
-            which contains comprehensive information on how to do this on a wide
-            variety of browsers. You will find general information about cookies
-            and details on how to delete cookies from your machine.
+            <ExternalWebLink href="http://www.aboutcookies.org">
+              www.aboutcookies.org
+            </ExternalWebLink>
+            , which contains comprehensive information on how to do this on a
+            wide variety of browsers. You will find general information about
+            cookies and details on how to delete cookies from your machine.
           </p>
 
           <h2 className={classes.sectionSpacing}>
@@ -375,7 +418,7 @@ const PrivacyPolicy = () => {
 
           <h2 className={classes.sectionSpacing}>Children’s Privacy</h2>
 
-          <p className={classes.indented}>
+          <p className={`${classes.indented} ${classes.spacedParagraph}`}>
             We do not knowingly collect, maintain, or use personal information
             from children under 13 years of age, and no part of our Site is
             directed to children.
@@ -383,15 +426,15 @@ const PrivacyPolicy = () => {
           <p className={classes.indented}>
             If you learn that a child has provided us with personal information
             in violation of this Privacy Policy, then you may alert us at{" "}
-            <a href="mailto:tdm@hackforla.org?subject=TDM Privacy Policy Violation Report">
-              tdm@hackforla.org
+            <a href="mailto:tdm@HackforLA.org?subject=TDM Privacy Policy Violation Report">
+              tdm@HackforLA.org
             </a>
             .
           </p>
 
           <h2 className={classes.sectionSpacing}>Security</h2>
 
-          <p className={classes.indented}>
+          <p className={`${classes.indented} ${classes.spacedParagraph}`}>
             The City operates &#34;secure data networks&#34; protected by
             industry standard firewalls and password protection systems. Only
             authorized individuals have access to the information provided by
@@ -409,7 +452,7 @@ const PrivacyPolicy = () => {
             Right To Be Forgotten and Rectification
           </h2>
 
-          <p className={classes.indented}>
+          <p className={`${classes.indented} ${classes.spacedParagraph}`}>
             Comments that are submitted through the comment form cannot be
             deleted or removed as they are stored as part of the public record
             with the City of Los Angeles.
@@ -420,7 +463,7 @@ const PrivacyPolicy = () => {
             information) at any time. You may request that incomplete data be
             completed or that incorrect data be corrected. Requests can be
             submitted to{" "}
-            <a href="mailto:tdm@hackforLa.org?subject=TDM Privacy Policy Correction Request">
+            <a href="mailto:tdm@HackforLA.org?subject=TDM Privacy Policy Correction Request">
               tdm@HackforLA.org
             </a>
             .
@@ -442,8 +485,8 @@ const PrivacyPolicy = () => {
           <p className={classes.indented}>
             If you have any questions, comments, concerns, or complaints related
             to the TDM Calculator website, please contact us by email at{" "}
-            <a href="mailto:tdm@HackforLa.org?subject=TDM Calculator Question">
-              tdm@hackforla.org
+            <a href="mailto:tdm@HackforLA.org?subject=TDM Calculator Question">
+              tdm@HackforLA.org
             </a>
             , or by mail at:
           </p>
@@ -454,9 +497,7 @@ const PrivacyPolicy = () => {
             <p className={classes.addressParagraph}>
               Ref: Hack for LA, TDM Calculator
             </p>
-            <p className={classes.addressParagraph}>
-              13428 Maxella Avenue, 821
-            </p>
+            <p className={classes.addressParagraph}>13157 Mindanao Way, 106</p>
             <p className={classes.addressParagraph}>Marina Del Rey, CA 90292</p>
           </div>
         </div>

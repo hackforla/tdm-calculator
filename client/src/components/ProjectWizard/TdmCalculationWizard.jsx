@@ -1,4 +1,4 @@
-import React, { useEffect, useContext, useState } from "react";
+import React, { useEffect, useContext, useState, useRef } from "react";
 import PropTypes from "prop-types";
 import UserContext from "../../contexts/UserContext";
 import { useToast } from "../../contexts/Toast";
@@ -7,13 +7,14 @@ import {
   useParams,
   useNavigate,
   useLocation,
-  unstable_useBlocker as useBlocker
+  useBlocker as useBlocker
 } from "react-router-dom";
 import WizardFooter from "./WizardFooter";
 import WizardSidebar from "./WizardSidebar/WizardSidebar";
 import ContentContainerWithTables from "../Layout/ContentContainerWithTables";
 import InapplicableStrategiesModal from "../Modals/InfoWizardInapplicableStrategies";
 import WarningSnapshotSubmit from "../Modals/WarningSnapshotSubmit";
+import SubmitProjectTypeModal from "../Modals/SubmitProjectTypeModal";
 import NavConfirmDialog from "../Modals/WarningWizardLeave";
 import {
   ProjectDescriptions,
@@ -26,9 +27,20 @@ import { createUseStyles } from "react-jss";
 import { matchPath } from "react-router-dom";
 import CopyAndEditSnapshotModal from "../Modals/ActionCopyAndEditSnapshot";
 import * as projectService from "../../services/project.service";
+import * as projectShareService from "../../services/projectShare.service";
 import WarningProjectReset from "../Modals/WarningProjectReset";
 import InfoTargetNotReached from "../Modals/InfoTargetNotReached";
 import InfoSnapshotSubmit from "components/Modals/InfoSnapshotSubmitted";
+import CsvModal from "../Modals/ActionProjectsCsv";
+import WarningProjectDelete from "../Modals/WarningProjectDelete";
+import WarningProjectHide from "../Modals/WarningProjectHide";
+import SnapshotProjectModal from "../Modals/ActionProjectSnapshot";
+import RenameSnapshotModal from "../Modals/ActionSnapshotRename";
+import ShareSnapshotModal from "../Modals/ActionSnapshotShare";
+import useErrorHandler from "../../hooks/useErrorHandler";
+import DROSelectionModal from "components/Modals/DROSelectionModal";
+import { fetchDroOptions } from "helpers/FetchDroOptions";
+import UnregisteredUserWarning from "./UnregisteredUserWarning";
 
 const useStyles = createUseStyles({
   wizard: {
@@ -50,21 +62,16 @@ const TdmCalculationWizard = props => {
     onResetProject,
     initializeStrategies,
     filters,
-    onPkgSelect,
     onParkingProvidedChange,
     resultRuleCodes,
     onSave,
-    allowResidentialPackage,
-    allowSchoolPackage,
-    residentialPackageSelected,
-    schoolPackageSelected,
     formIsDirty,
     projectIsValid,
     contentContainerRef,
     inapplicableStrategiesModal,
     closeStrategiesModal,
     project,
-    shareView,
+    readOnly,
     initializeEngine
   } = props;
   const classes = useStyles();
@@ -77,36 +84,97 @@ const TdmCalculationWizard = props => {
   const page = Number(params.page || 1);
   const projectId = Number(params.projectId);
   const { pathname } = useLocation();
+  const [showUnregisteredUserWarning, setShowUnregisteredUserWarning] =
+    useState(true);
   const [ainInputError, setAINInputError] = useState("");
   const loginId = project.loginId;
   const [copyAndEditSnapshotModalOpen, setCopyAndEditSnapshotModalOpen] =
     useState(false);
   const [resetProjectWarningModalOpen, setResetProjectWarningModalOpen] =
     useState(false);
-  const [submitModalOpen, setSubmitModalOpen] = useState(false);
-  const [successModelOpen, setSuccessModelOpen] = useState(false);
+  const [submitWarningModalOpen, setSubmitWarningModalOpen] = useState(false);
+  const [submitProjectTypeModalOpen, setSubmitProjectTypeModalOpen] =
+    useState(false);
+  const [successModalOpen, setSuccessModalOpen] = useState(false);
   const [targetNotReachedModalOpen, setTargetNotReachedModalOpen] =
     useState(false);
   const isSnapshotOwner = project?.loginId === account?.id;
+  const email = userContext.account ? userContext.account.email : "";
+  const handleError = useErrorHandler(email, navigate);
+  const [snapshotModalOpen, setSnapshotModalOpen] = useState(false);
+  const [renameSnapshotModalOpen, setRenameSnapshotModalOpen] = useState(false);
+  const [hideModalOpen, setHideModalOpen] = useState(false);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [csvModalOpen, setCsvModalOpen] = useState(false);
+  const [shareSnapshotModalOpen, setShareSnapshotModalOpen] = useState(false);
+  const [droSelectionModalOpen, setDroSelectionModalOpen] = useState(false);
+  const [droOptions, setDroOptions] = useState([]);
+  const [selectedDro, setSelectedDro] = useState(null); // Stores the DRO the user selects from the selection modal
+  const [committedDro, setCommittedDro] = useState(null); // Stores the DRO the user confirms from the selection modal
+  const isSubmittingSnapshot = useRef(false);
+  const deletedPlanToastProjectId = useRef(null);
+  const projectType = project.dateSnapshotted ? "snapshot" : "draft";
+
+  useEffect(() => {
+    if (page !== 5 || !project.dateTrashed || !account?.id || account.isAdmin) {
+      deletedPlanToastProjectId.current = null;
+      return;
+    }
+
+    if (deletedPlanToastProjectId.current === project.id) return;
+    deletedPlanToastProjectId.current = project.id;
+    toast.add(
+      `This TDM Plan ${projectType} is deleted. To edit, restore via "My TDM Plans."`
+    );
+  }, [
+    page,
+    project.id,
+    project.dateTrashed,
+    projectType,
+    account?.id,
+    account?.isAdmin,
+    toast
+  ]);
+
+  useEffect(() => {
+    fetchDroOptions(setDroOptions);
+  }, []);
+
+  useEffect(() => {
+    if (project.droId !== null && project.droId !== undefined) {
+      setSelectedDro(project.droId);
+      setCommittedDro(project.droId);
+    }
+  }, [project.droId]);
+
+  const isDroCommitted = () => committedDro !== null;
 
   const showSubmitModal = () => {
     if (project.earnedPoints >= project.targetPoints) {
-      setSubmitModalOpen(true);
+      setSubmitWarningModalOpen(true);
     } else {
       setTargetNotReachedModalOpen(true);
     }
   };
 
-  const handleSubmitModalClose = async action => {
+  const handleSubmitWarningModalClose = action => {
     if (action === "ok") {
       initializeEngine();
-      setSuccessModelOpen(true);
+      setSubmitProjectTypeModalOpen(true);
     }
-    setSubmitModalOpen(false);
+    setSubmitWarningModalOpen(false);
+  };
+
+  const handleSubmitProjectTypeModalClose = action => {
+    if (action === "ok") {
+      initializeEngine();
+      setSuccessModalOpen(true);
+    }
+    setSubmitProjectTypeModalOpen(false);
   };
 
   const handleSuccessModalClose = () => {
-    setSuccessModelOpen(false);
+    setSuccessModalOpen(false);
   };
 
   const copyAndEditSnapshot = async nameOfCopy => {
@@ -118,14 +186,15 @@ const TdmCalculationWizard = props => {
     let formInputs = JSON.parse(project.formInputs);
     formInputs.PROJECT_NAME = nameOfCopy;
     const inputsToSave = { ...formInputs, PROJECT_NAME: nameOfCopy };
-    const description = project.description || "";
 
     const requestBody = {
       ...project,
       name: nameOfCopy,
+      projectName: project.projectName || "",
+      address: project.address || "",
+      description: project.description || "",
       loginId: account.id,
-      formInputs: JSON.stringify(inputsToSave),
-      description
+      formInputs: JSON.stringify(inputsToSave)
     };
 
     try {
@@ -135,6 +204,145 @@ const TdmCalculationWizard = props => {
     } catch (error) {
       console.error(error);
     }
+  };
+
+  const handleDroChange = async (projectId, newDroId) => {
+    try {
+      const updatedDroId = newDroId === "" ? null : newDroId;
+      await projectService.updateDroId(projectId, updatedDroId);
+    } catch (error) {
+      console.error("Error updating DRO ID:", error);
+    }
+  };
+
+  const handleRenameSnapshotModalOpen = () => {
+    setRenameSnapshotModalOpen(true);
+  };
+
+  const handleRenameSnapshotModalClose = async (action, newProjectName) => {
+    if (action === "ok") {
+      try {
+        await projectService.renameSnapshot({
+          id: project.id,
+          name: newProjectName
+        });
+      } catch (err) {
+        handleError(err);
+      }
+      initializeEngine();
+    }
+    setRenameSnapshotModalOpen(false);
+  };
+
+  const handleShareSnapshotModalOpen = () => {
+    setShareSnapshotModalOpen(true);
+  };
+
+  const handleShareSnapshotModalClose = async () => {
+    setShareSnapshotModalOpen(false);
+  };
+
+  const handleConfirmButtonClick = () => {
+    handleDroSelection("ok");
+    handleSubmitWarningModalOpen();
+  };
+
+  const handleDroSelection = action => {
+    if (action === "ok") {
+      setCommittedDro(selectedDro);
+    }
+    setDroSelectionModalOpen(false);
+  };
+
+  const handleDROModalOpenWithPreCheck = () => {
+    if (project.earnedPoints >= project.targetPoints) {
+      setDroSelectionModalOpen(true);
+    } else {
+      setTargetNotReachedModalOpen(true);
+    }
+  };
+
+  const handleDroSelectionModalClose = () => {
+    setDroSelectionModalOpen(false);
+  };
+
+  const handleSubmitWarningModalOpen = () => {
+    if (project.earnedPoints >= project.targetPoints) {
+      setSubmitWarningModalOpen(true);
+    } else {
+      setTargetNotReachedModalOpen(true);
+    }
+  };
+
+  const handleCsvModalOpen = () => {
+    setCsvModalOpen(true);
+  };
+
+  const handleCsvModalClose = async () => {
+    setCsvModalOpen(false);
+  };
+
+  const handleSnapshotModalOpen = () => {
+    setSnapshotModalOpen(true);
+  };
+
+  const handleSnapshotModalClose = async (action, newProjectName) => {
+    if (action === "ok") {
+      try {
+        await projectService.snapshot({
+          id: project.id,
+          name: newProjectName
+        });
+      } catch (err) {
+        handleError(err);
+      }
+      initializeEngine();
+    }
+    setSnapshotModalOpen(false);
+  };
+
+  const handleHideModalOpen = () => {
+    setHideModalOpen(true);
+  };
+
+  const handleHideModalClose = async action => {
+    if (action === "ok") {
+      try {
+        const projectIDs = [project.id];
+        const dateHidden = !project.dateHidden;
+
+        await projectService.hide(projectIDs, dateHidden);
+      } catch (err) {
+        handleError(err);
+      }
+      initializeEngine();
+    }
+    setHideModalOpen(false);
+  };
+
+  const handleDeleteModalOpen = () => {
+    setDeleteModalOpen(true);
+  };
+
+  const handleDeleteModalClose = async (action, projectShares = []) => {
+    if (action === "ok") {
+      const projectIDs = [project.id];
+      const dateTrashed = !project.dateTrashed;
+      try {
+        if (dateTrashed) {
+          await Promise.all(
+            projectShares.map(projectShare =>
+              projectShareService.del(projectShare.id)
+            )
+          );
+        }
+        await projectService.trash(projectIDs, dateTrashed);
+      } catch (err) {
+        handleError(err);
+      }
+      initializeEngine();
+    }
+    setDeleteModalOpen(false);
   };
 
   /*
@@ -173,12 +381,12 @@ const TdmCalculationWizard = props => {
         );
       };
       return (
-        !shareView &&
+        !readOnly &&
         formIsDirty &&
         !isSameProject(currentLocation, nextLocation)
       );
     },
-    [formIsDirty, projectId, shareView]
+    [formIsDirty, projectId, readOnly]
   );
   const blocker = useBlocker(shouldBlock);
 
@@ -211,16 +419,15 @@ const TdmCalculationWizard = props => {
       // is properly set.
       projectId &&
       loginId &&
-      (!(account.isAdmin || account.id === loginId) ||
-        !!project.dateSnapshotted)
+      readOnly
     ) {
-      navigate(`/calculation/5/${projectId}`);
-    } // eslint-disable-next-line
-  }, [projectId, account, loginId, navigate]);
+      // {replace: true} used to prevent user from going back to the page they don't have access to with the back button
+      navigate(`/calculation/5/${projectId}`, { replace: true });
+    }
+  }, [projectId, account, loginId, navigate, readOnly]);
 
   const projectDescriptionRules =
     rules && rules.filter(filters.projectDescriptionRules);
-  const landUseRules = rules && rules.filter(filters.landUseRules);
   const specificationRules = rules && rules.filter(filters.specificationRules);
   const targetPointRules = rules && rules.filter(filters.targetPointRules);
   const strategyRules = rules && rules.filter(filters.strategyRules);
@@ -256,8 +463,10 @@ const TdmCalculationWizard = props => {
     const loggedIn = !!account && !!account.id;
     const notASavedProject = !projectId;
     const projectBelongsToUser = account && account.id === loginId;
+    const isDraft = !project.dateSnapshotted;
     const setDisabled = !(
       loggedIn &&
+      isDraft &&
       (notASavedProject || projectBelongsToUser) &&
       formIsDirty &&
       projectIsValid()
@@ -291,16 +500,18 @@ const TdmCalculationWizard = props => {
   };
 
   const onPageChange = pageNo => {
-    const { page, projectId } = params;
+    const MIN_PAGE = 0;
+    const MAX_PAGE = 5;
+    const { projectId } = params;
     const projectIdParam = projectId ? `/${projectId}` : "/0";
-    if (Number(pageNo) > Number(page)) {
-      if (handleValidate()) {
-        const nextPage = Number(page) + 1;
-        navigate(`/calculation/${nextPage}${projectIdParam}`);
-      }
-    } else {
-      const prevPage = Number(page) - 1;
-      navigate(`/calculation/${prevPage}${projectIdParam}`);
+
+    if (
+      typeof pageNo === "number" &&
+      pageNo > MIN_PAGE &&
+      pageNo <= MAX_PAGE &&
+      handleValidate()
+    ) {
+      navigate(`/calculation/${pageNo}${projectIdParam}`);
     }
   };
 
@@ -350,17 +561,11 @@ const TdmCalculationWizard = props => {
           <ProjectMeasures
             projectLevel={projectLevel}
             rules={strategyRules}
-            landUseRules={landUseRules}
             onInputChange={onInputChangeMeasure}
             onCommentChange={onCommentChange}
             initializeStrategies={initializeStrategies}
-            onPkgSelect={onPkgSelect}
             uncheckAll={() => onUncheckAll(filters.strategyRules)}
             resetProject={() => setResetProjectWarningModalOpen(true)}
-            allowResidentialPackage={allowResidentialPackage}
-            allowSchoolPackage={allowSchoolPackage}
-            residentialPackageSelected={residentialPackageSelected}
-            schoolPackageSelected={schoolPackageSelected}
           />
         );
       case 5:
@@ -369,9 +574,10 @@ const TdmCalculationWizard = props => {
             rules={rules}
             account={account}
             projectId={projectId}
-            loginId={!shareView ? loginId : account?.id}
-            onSave={!shareView ? onSave : null}
+            loginId={!readOnly ? loginId : account?.id}
+            onSave={!readOnly ? onSave : null}
             dateModified={project.dateModified}
+            isLevel0={isLevel0}
           />
         );
       default:
@@ -397,6 +603,11 @@ const TdmCalculationWizard = props => {
         )}
         contentContainerRef={contentContainerRef}
       >
+        {showUnregisteredUserWarning && !email && (
+          <UnregisteredUserWarning
+            onClose={() => setShowUnregisteredUserWarning(false)}
+          />
+        )}
         {pageContents(page)}
         <WizardFooter
           rules={rules}
@@ -409,9 +620,19 @@ const TdmCalculationWizard = props => {
           setDisplaySaveButton={setDisplaySaveButton}
           showCopyAndEditSnapshot={() => setCopyAndEditSnapshotModalOpen(true)}
           showSubmitModal={showSubmitModal}
+          handleCsvModalOpen={ev => handleCsvModalOpen(ev, project)}
+          handleHideModalOpen={handleHideModalOpen}
+          handleDeleteModalOpen={handleDeleteModalOpen}
+          handleSnapshotModalOpen={handleSnapshotModalOpen}
+          handleRenameSnapshotModalOpen={handleRenameSnapshotModalOpen}
+          handleShareSnapshotModalOpen={handleShareSnapshotModalOpen}
+          handleSubmitModalOpen={handleSubmitWarningModalOpen}
+          handleDROModalOpenWithPreCheck={handleDROModalOpenWithPreCheck}
+          isDroCommitted={isDroCommitted}
+          isSubmittingSnapshot={isSubmittingSnapshot}
           onSave={onSave}
           project={project}
-          shareView={shareView}
+          readOnly={readOnly}
         />
       </ContentContainerWithTables>
       <CopyAndEditSnapshotModal
@@ -428,8 +649,13 @@ const TdmCalculationWizard = props => {
         onClose={() => setResetProjectWarningModalOpen(false)}
       />
       <WarningSnapshotSubmit
-        mounted={submitModalOpen}
-        onClose={handleSubmitModalClose}
+        mounted={submitWarningModalOpen}
+        onClose={handleSubmitWarningModalClose}
+        project={project}
+      />
+      <SubmitProjectTypeModal
+        mounted={submitProjectTypeModalOpen}
+        onClose={handleSubmitProjectTypeModalClose}
         project={project}
       />
       <InfoTargetNotReached
@@ -438,9 +664,51 @@ const TdmCalculationWizard = props => {
         project={project}
       />
       <InfoSnapshotSubmit
-        mounted={successModelOpen}
+        mounted={successModalOpen}
         onClose={handleSuccessModalClose}
         project={project}
+      />
+      <CsvModal
+        mounted={csvModalOpen}
+        onClose={handleCsvModalClose}
+        project={project}
+      />
+      <WarningProjectDelete
+        mounted={deleteModalOpen}
+        onClose={handleDeleteModalClose}
+        project={project}
+      />
+      <WarningProjectHide
+        mounted={hideModalOpen}
+        onClose={handleHideModalClose}
+        project={project}
+      />
+      <SnapshotProjectModal
+        mounted={snapshotModalOpen}
+        onClose={handleSnapshotModalClose}
+        selectedProjectName={project.name}
+      />
+      <RenameSnapshotModal
+        mounted={renameSnapshotModalOpen}
+        onClose={handleRenameSnapshotModalClose}
+        selectedProjectName={project.name}
+      />
+      <ShareSnapshotModal
+        mounted={shareSnapshotModalOpen}
+        onClose={handleShareSnapshotModalClose}
+        project={project}
+      />
+      <DROSelectionModal
+        mounted={droSelectionModalOpen}
+        onClose={handleDroSelectionModalClose}
+        onConfirm={handleConfirmButtonClick}
+        selectedDro={selectedDro}
+        droOptions={droOptions}
+        onChange={e => {
+          const newDroId = Number(e.target.value);
+          setSelectedDro(newDroId);
+          handleDroChange(project.id, newDroId);
+        }}
       />
     </div>
   );
@@ -471,25 +739,19 @@ TdmCalculationWizard.propTypes = {
   onInputChange: PropTypes.func.isRequired,
   onPartialAINChange: PropTypes.func.isRequired,
   onCommentChange: PropTypes.func,
-  onPkgSelect: PropTypes.func.isRequired,
   onParkingProvidedChange: PropTypes.func.isRequired,
   initializeStrategies: PropTypes.func.isRequired,
   onUncheckAll: PropTypes.func.isRequired,
   onResetProject: PropTypes.func.isRequired,
   filters: PropTypes.object.isRequired,
   resultRuleCodes: PropTypes.array.isRequired,
-  // loginId: PropTypes.number.isRequired,
   onSave: PropTypes.func.isRequired,
-  allowResidentialPackage: PropTypes.bool.isRequired,
-  allowSchoolPackage: PropTypes.bool.isRequired,
-  residentialPackageSelected: PropTypes.func,
-  schoolPackageSelected: PropTypes.func,
   formIsDirty: PropTypes.bool,
   projectIsValid: PropTypes.func,
   inapplicableStrategiesModal: PropTypes.bool,
   closeStrategiesModal: PropTypes.func,
   project: PropTypes.any,
-  shareView: PropTypes.bool,
+  readOnly: PropTypes.bool,
   initializeEngine: PropTypes.func
 };
 

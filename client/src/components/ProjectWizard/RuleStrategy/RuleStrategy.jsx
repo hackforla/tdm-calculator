@@ -1,4 +1,3 @@
-/* eslint-disable linebreak-style */
 import React, { useState } from "react";
 import PropTypes from "prop-types";
 import { createUseStyles, useTheme } from "react-jss";
@@ -57,7 +56,7 @@ const useStyles = createUseStyles(theme => ({
     width: "200px",
     textAlign: "left",
     padding: 0,
-    maring: 0
+    margin: 0
   },
   stringInput: {
     flexBasis: "50%",
@@ -142,6 +141,8 @@ const RuleStrategy = ({
     useState(false);
   const [inputEvent, setInputEvent] = useState({});
   const [previousValue, setPreviousValue] = useState(value);
+  const [localDescription, setLocalDescription] = useState(description);
+  const [isEditing, setIsEditing] = useState(false);
 
   const closeAffordableEdgeCaseModal = () => {
     // Need to modify event to change value back to previous value and
@@ -159,6 +160,11 @@ const RuleStrategy = ({
     setAffordableEdgeCaseModalOpen(false);
   };
 
+  const handleDescriptionUpdate = newDescription => {
+    setLocalDescription(newDescription);
+    setIsEditing(false);
+  };
+
   const onInputChangeIfAllowed = e => {
     // If user changes affordable housing strategy to 100% for a Level 1
     // project, we want to prompt them to confirm the change before
@@ -166,7 +172,7 @@ const RuleStrategy = ({
     const ruleCode = (e.target && e.target.name) || e.detail.name;
     if (
       ruleCode === "STRATEGY_AFFORDABLE" &&
-      e.target.value == 4 &&
+      e.target.value == "4" &&
       projectLevel <= 1
     ) {
       /* Need to stash the event object to pass to parent if user chooses to proceed.
@@ -223,12 +229,14 @@ const RuleStrategy = ({
         <div className={clsx(classes.rowContainer, disabledStyle)}>
           <RuleLabel
             id={id}
-            description={description}
+            description={localDescription}
             code={code}
+            dataType={dataType}
             display={display}
             link={link}
             name={name}
             setShowDescription={setShowDescription}
+            setIsEditing={setIsEditing}
           />
           <div>
             <input
@@ -253,12 +261,14 @@ const RuleStrategy = ({
         <div className={clsx(classes.rowContainer, disabledStyle)}>
           <RuleLabel
             id={id}
-            description={description}
+            description={localDescription}
             code={code}
+            dataType={dataType}
             display={display}
             link={link}
             name={name}
             setShowDescription={setShowDescription}
+            setIsEditing={setIsEditing}
           />
           <div>
             <input
@@ -279,12 +289,14 @@ const RuleStrategy = ({
         <div className={clsx(classes.rowContainer, disabledStyle)}>
           <RuleLabel
             id={id}
-            description={description}
+            description={localDescription}
             code={code}
+            dataType={dataType}
             display={display}
             link={link}
             name={name}
             setShowDescription={setShowDescription}
+            setIsEditing={setIsEditing}
           />
           <div className={classes.choiceSelectContainer}>
             <UniversalSelect
@@ -307,12 +319,13 @@ const RuleStrategy = ({
         <div className={clsx(classes.rowContainer, disabledStyle)}>
           <RuleLabel
             id={id}
-            description={description}
+            description={localDescription}
             code={code}
             display={display}
             link={link}
             name={name}
             setShowDescription={setShowDescription}
+            setIsEditing={setIsEditing}
           />
           <input
             autoFocus={autoFocus}
@@ -334,12 +347,14 @@ const RuleStrategy = ({
         <div className={clsx(classes.rowContainer, disabledStyle)}>
           <RuleLabel
             id={id}
-            description={description}
+            description={localDescription}
             code={code}
+            dataType={dataType}
             display={display}
             link={link}
             name={name}
             setShowDescription={setShowDescription}
+            setIsEditing={setIsEditing}
           />
           <div className={classes.allElse} name={code} />
           {possibleAndEarnedPointsContainers()}
@@ -350,6 +365,7 @@ const RuleStrategy = ({
           <div>{`If applicable, please input the details about ${name}.`}</div>
           <div>
             <textarea
+              aria-label={`Comment about ${name}`}
               type="textarea"
               value={comment || ""}
               onChange={onCommentChange}
@@ -370,11 +386,14 @@ const RuleStrategy = ({
           </div>
         </div>
       ) : null}
-      {showDescription && description ? (
+      {(showDescription && localDescription) || isEditing ? (
         <AccordionToolTip
-          description={description}
+          description={localDescription || ""}
           setShowDescription={setShowDescription}
           disabledStyle={disabledStyle}
+          id={id}
+          forceEditMode={isEditing}
+          onEditDescription={handleDescriptionUpdate}
         />
       ) : null}
 

@@ -2,9 +2,8 @@ import React, { useState } from "react";
 import PropTypes from "prop-types";
 import { createUseStyles, useTheme } from "react-jss";
 import clsx from "clsx";
-import MultiInput from "./MultiInput";
 import AccordionToolTip from "../../ToolTip/AccordionToolTip";
-// import RuleInputLabel from "./RuleInputLabel";
+import MultiMaskedInput from "../../UI/MultiMaskedInput";
 import RuleLabel from "../Common/RuleLabel";
 
 const useStyles = createUseStyles(theme => ({
@@ -144,7 +143,7 @@ const RuleInput = ({
     minStringLength,
     maxStringLength,
     validationErrors,
-    mask,
+    // mask,
     link
   },
   partialMultiInput,
@@ -166,6 +165,14 @@ const RuleInput = ({
   const [showValidationErrors, setShowValidationErrors] = useState(false);
   const [showDescription, setShowDescription] = useState(false);
   const [inputError, setInputError] = useState(null);
+  const [isEditing, setIsEditing] = useState(false);
+  const [localDescription, setLocalDescription] = useState(description);
+
+  // Add callback to handle description updates
+  const handleDescriptionUpdate = newDescription => {
+    setLocalDescription(newDescription);
+    setIsEditing(false); // Close editing mode
+  };
 
   const onInputChange = e => {
     setShowValidationErrors(true);
@@ -191,7 +198,7 @@ const RuleInput = ({
           >
             <RuleLabel
               id={id}
-              description={description}
+              description={localDescription}
               code={code}
               display={display}
               required={required}
@@ -199,6 +206,7 @@ const RuleInput = ({
               name={name}
               setShowDescription={setShowDescription}
               showDescription={showDescription}
+              setIsEditing={setIsEditing}
             />
 
             <div>
@@ -238,13 +246,14 @@ const RuleInput = ({
           <div className={clsx(classes.rowContainer)}>
             <RuleLabel
               id={id}
-              description={description}
+              description={localDescription}
               code={code}
               display={display}
               required={required}
               link={link}
               name={name}
               setShowDescription={setShowDescription}
+              setIsEditing={setIsEditing}
             />
             <input
               type="checkbox"
@@ -266,13 +275,14 @@ const RuleInput = ({
           >
             <RuleLabel
               id={id}
-              description={description}
+              description={localDescription}
               code={code}
               display={display}
               required={required}
               link={link}
               name={name}
               setShowDescription={setShowDescription}
+              setIsEditing={setIsEditing}
             />
             <select
               autoFocus={autoFocus}
@@ -299,7 +309,7 @@ const RuleInput = ({
           >
             <RuleLabel
               id={id}
-              description={description}
+              description={localDescription}
               code={code}
               display={display}
               required={required}
@@ -307,6 +317,7 @@ const RuleInput = ({
               name={name}
               setShowDescription={setShowDescription}
               showDescription={showDescription}
+              setIsEditing={setIsEditing}
             />
 
             {dataType === "string" ? (
@@ -349,20 +360,19 @@ const RuleInput = ({
                 }
               />
             ) : (
-              <MultiInput
+              <MultiMaskedInput
+                autoFocus={autoFocus}
+                className={classes.textInput}
                 code={code}
                 value={value}
-                partialMultiInput={partialMultiInput}
-                onPartialMultiChange={onPartialMultiChange}
                 validationErrors={validationErrors}
-                mask={mask}
+                mask={"9999-999-999"}
                 onChange={onInputChange}
                 onError={onInputError}
                 setShowValidationErrors={setShowValidationErrors}
                 required={required}
-                placeholder={
-                  showPlaceholder ? (required ? "required" : "optional") : ""
-                }
+                partialValue={partialMultiInput}
+                onPartialValueChange={onPartialMultiChange}
               />
             )}
           </div>
@@ -370,13 +380,14 @@ const RuleInput = ({
           <div className={clsx(classes.rowContainer, classes.miscFieldWrapper)}>
             <RuleLabel
               id={id}
-              description={description}
+              description={localDescription}
               code={code}
               display={display}
               required={required}
               link={link}
               name={name}
               setShowDescription={setShowDescription}
+              setIsEditing={setIsEditing}
             />
             <div className={classes.codeWrapper} name={code} id={code} />
             <div className={classes.unitsCaption}>{units}</div>
@@ -398,10 +409,13 @@ const RuleInput = ({
           </div>
         </div>
       ) : null}
-      {showDescription && description ? (
+      {(showDescription && localDescription) || isEditing ? (
         <AccordionToolTip
-          description={description}
+          description={localDescription || ""}
           setShowDescription={setShowDescription}
+          id={id}
+          forceEditMode={isEditing}
+          onEditDescription={handleDescriptionUpdate}
         />
       ) : null}
     </React.Fragment>

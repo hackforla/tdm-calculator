@@ -1,0 +1,139 @@
+import React, { useState } from "react";
+import PropTypes from "prop-types";
+import Button from "../../Button/Button";
+import RadioButton from "../RadioButton";
+import CloseBox from "../CloseBox";
+import { createUseStyles, useTheme } from "react-jss";
+
+const useStyles = createUseStyles(() => ({
+  container: {
+    display: "flex",
+    flexDirection: "column"
+  },
+  closeBox: {
+    position: "absolute",
+    top: "0",
+    right: "0"
+  }
+}));
+
+const StatusPopup = ({
+  close,
+  header,
+  criteria,
+  setCriteria,
+  order,
+  orderBy,
+  setSort,
+  setCheckedProjectIds,
+  setSelectAllChecked
+}) => {
+  const theme = useTheme();
+  const classes = useStyles(theme);
+
+  const [newOrder, setNewOrder] = useState(
+    header.id !== orderBy ? null : order
+  );
+
+  const [typeSetting, setTypeSetting] = useState(criteria.type);
+
+  const setDefault = () => {
+    setTypeSetting("all");
+    setCriteria({
+      ...criteria,
+      type: "all"
+    });
+    if (setCheckedProjectIds) setCheckedProjectIds([]);
+    if (setSelectAllChecked) setSelectAllChecked(false);
+  };
+
+  const applyChanges = () => {
+    // Set Criteria for status
+    setCriteria({
+      ...criteria,
+      type: typeSetting
+    });
+    setSort("dateSnapshotted", newOrder);
+
+    if (setCheckedProjectIds) setCheckedProjectIds([]);
+    if (setSelectAllChecked) setSelectAllChecked(false);
+    close();
+  };
+
+  return (
+    <div className={classes.container}>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "flex-end"
+        }}
+      >
+        <CloseBox
+          onClick={close}
+          aria-label="Close popup"
+          className={classes.closeBox}
+        />
+      </div>
+      <div style={{ display: "flex", flexDirection: "column" }}>
+        {/* If there is a dateSnapshotted (i.e., project is snapshot), property value is 1 */}
+        <RadioButton
+          label="Sort Drafts First"
+          value="asc"
+          checked={newOrder == "asc"}
+          onChange={() => setNewOrder("asc")}
+        />
+        <RadioButton
+          label="Sort Snapshots First"
+          value="desc"
+          checked={newOrder === "desc"}
+          onChange={() => setNewOrder("desc")}
+        />
+        <hr style={{ width: "100%" }} />
+      </div>
+      <div style={{ display: "flex", flexDirection: "column" }}>
+        {/* If there is a dateSnapshotted (i.e., project is snapshot), property value is 1 */}
+        <RadioButton
+          label="Drafts"
+          value="draft"
+          checked={typeSetting == "draft"}
+          onChange={() => setTypeSetting("draft")}
+        />
+        <RadioButton
+          label="Snapshots"
+          value="snapshot"
+          checked={typeSetting === "snapshot"}
+          onChange={() => setTypeSetting("snapshot")}
+        />
+        <RadioButton
+          label="All"
+          value="all"
+          checked={typeSetting === "all"}
+          onChange={() => setTypeSetting("all")}
+        />
+        <hr style={{ width: "100%" }} />
+      </div>
+      <div style={{ display: "flex" }}>
+        <Button onClick={setDefault} variant="secondary">
+          Reset
+        </Button>
+        <Button onClick={applyChanges} variant="primary">
+          Apply
+        </Button>
+      </div>
+    </div>
+  );
+};
+
+StatusPopup.propTypes = {
+  close: PropTypes.func,
+  header: PropTypes.any,
+  criteria: PropTypes.any,
+  setCriteria: PropTypes.func,
+  order: PropTypes.string,
+  orderBy: PropTypes.string,
+  setSort: PropTypes.func,
+  setCheckedProjectIds: PropTypes.func,
+  setSelectAllChecked: PropTypes.func
+};
+
+export default StatusPopup;

@@ -5,11 +5,24 @@ const bcrypt = require("bcrypt");
 const {
   sendVerifyUpdateConfirmation,
   sendRegistrationConfirmation,
-  sendResetPasswordConfirmation
-} = require("./sendgrid-service");
-const { v4: uuid4 } = require("uuid");
+  sendResetPasswordConfirmation,
+  sendPermissionUpgradeNotification
+} = require("./email.service");
+const allowedAdminDomains = process.env.ALLOWED_ADMIN_EMAIL_DOMAINS.split(",");
 
 const SALT_ROUNDS = 10;
+
+const selectById = async id => {
+  await poolConnect;
+  const request = pool.request();
+  request.input("id", mssql.Int, id);
+  const response = await request.execute("Login_SelectById");
+
+  if (response.recordset && response.recordset.length > 0) {
+    return response.recordset[0];
+  }
+  return null;
+};
 
 const selectAll = async () => {
   try {
@@ -21,22 +34,6 @@ const selectAll = async () => {
     return Promise.reject(err);
   }
 };
-
-// const selectById = async id => {
-//   try {
-//     await poolConnect;
-//     const request = pool.request();
-//     request.input("Id", mssql.Int, id);
-
-//     const response = await request.execute("Login_SelectById");
-//     if (response.recordset && response.recordset.length > 0) {
-//       return response.recordset[0];
-//     }
-//     return null;
-//   } catch (err) {
-//     return Promise.reject(err);
-//   }
-// };
 
 const selectByEmail = async email => {
   try {
@@ -56,7 +53,6 @@ const selectByEmail = async email => {
 
 const register = async model => {
   const { firstName, lastName, email } = model;
-  let result = null;
   await hashPassword(model);
   try {
     await poolConnect;
@@ -69,16 +65,24 @@ const register = async model => {
     const insertResult = await request.execute("Login_Insert");
 
     if (insertResult) {
-      result = {
-        isSuccess: true,
-        code: "REG_SUCCESS",
-        newId: insertResult.output["id"],
-        message: "Registration successful."
-      };
-      result = await requestRegistrationConfirmation(email, result);
-      return result;
+      try {
+        let result = {
+          isSuccess: true,
+          code: "REG_SUCCESS",
+          newId: insertResult.output["id"],
+          message: "Registration successful."
+        };
+        result = await requestRegistrationConfirmation(email, result);
+        return result;
+      } catch (err) {
+        return {
+          isSuccess: false,
+          code: err.code,
+          message: err.message
+        };
+      }
     }
-  } catch (err) {
+  } catch {
     return {
       isSuccess: false,
       code: "REG_DUPLICATE_EMAIL",
@@ -87,54 +91,182 @@ const register = async model => {
   }
 };
 
-const updateAccount = async model => {
-  const token = uuid4();
+const validateAuthorizedEmail = (email, user) => {
+  const isPrivilegedUser = user.isAdmin || user.isSecurityAdmin;
+  if (!isPrivilegedUser) return;
+
+  const emailDomain = email.toLowerCase().trim().split("@")[1];
+
+  if (!allowedAdminDomains.includes(emailDomain)) {
+    const error = new Error(
+      "Invalid email domain. Personal or unverified domains are restricted."
+    );
+    error.code = "ERR_INVALID_ADMIN_DOMAIN";
+    throw error;
+  }
+};
+
+const handleVerifyUpdateConfirmation = async (email, token) => {
   try {
-    await poolConnect;
+    await sendVerifyUpdateConfirmation(email, token);
+  } catch (err) {
+    const error = new Error(
+      `Failed to send verification email: ${err.message}`
+    );
+    error.code = "ERR_VERIFICATION_EMAIL_FAILED";
+    throw error;
+  }
+};
+
+const handleEmailAccountUpdate = async (model, user) => {
+  const emailChangeRequest = pool.request();
+  emailChangeRequest.input("userId", mssql.Int, model.id);
+  emailChangeRequest.input("requestedEmail", mssql.NVarChar, model.email);
+  emailChangeRequest.input("activeEmail", mssql.NVarChar, user.email);
+  await emailChangeRequest.execute("LoginEmailChangeHistory_Insert");
+
+  const token = crypto.randomUUID();
+  const tokenRequest = pool.request();
+  tokenRequest.input("token", mssql.NVarChar, token);
+  tokenRequest.input("email", mssql.NVarChar, model.email);
+  await tokenRequest.execute("SecurityToken_Insert");
+
+  await handleVerifyUpdateConfirmation(model.email, token);
+};
+
+const updateAccount = async model => {
+  try {
+    const user = await selectById(model.id);
+    if (!user) {
+      const error = new Error("User record not found.");
+      error.code = "USER_NOT_FOUND";
+      throw error;
+    }
+
+    const isEmailChanging = model.email && model.email !== user.email;
+
+    if (isEmailChanging) {
+      validateAuthorizedEmail(model.email, user);
+      await handleEmailAccountUpdate(model, user);
+    }
+
+    // Update names
     const request = pool.request();
     request.input("id", mssql.Int, model.id);
     request.input("FirstName", mssql.NVarChar, model.firstName);
     request.input("LastName", mssql.NVarChar, model.lastName);
-    request.input("Email", mssql.NVarChar, model.email);
     await request.execute("Login_Update");
-    await sendVerifyUpdateConfirmation(model.email, token);
+
     return {
       isSuccess: true,
-      code: "ACCOUNT_UPDATE_SUCCESS",
-      message: "Account Updates."
+      code: isEmailChanging
+        ? "ACCOUNT_EMAIL_UPDATE_SUCCESS"
+        : "ACCOUNT_UPDATE_SUCCESS",
+      message: "Account updates successful.",
+      user: {
+        id: user.id,
+        firstName: model.firstName,
+        lastName: model.lastName,
+        email: user.email,
+        isAdmin: user.isAdmin,
+        emailConfirmed: user.emailConfirmed, // remains confirmed to allow authorized login on current email
+        isSecurityAdmin: user.isSecurityAdmin
+      }
     };
+  } catch (err) {
+    // Catch duplicate in login or pending active request
+    if (err.number === 50003 || err.number === 2601 || err.number === 2627) {
+      return {
+        isSuccess: false,
+        code: "EMAIL_UNAVAILABLE",
+        message: "This email address is not available, please try another."
+      };
+    }
+    return {
+      isSuccess: false,
+      code: err.code || "ACCOUNT_UPDATE_FAILED",
+      message: `Account updates failed. ${err.message}`
+    };
+  }
+};
+
+const getPendingEmail = async model => {
+  try {
+    await poolConnect;
+    const request = pool.request();
+    request.input("userId", mssql.Int, model.id);
+    const result = await request.execute(
+      "LoginEmailChangeHistory_SelectByUserId"
+    );
+
+    if (result.recordset && result.recordset.length > 0) {
+      const record = result.recordset[0];
+
+      return {
+        id: record.id,
+        userId: record.userId,
+        requestedEmail: record.requestedEmail,
+        dateRequested: record.dateRequested
+      };
+    }
+    return null;
   } catch (err) {
     return {
       isSuccess: false,
-      code: "ACCOUNT_UPDATE_SUCCESS",
-      message: `Account updates failed. ${err.message}`
+      code: err.code || "GETTING_PENDING_EMAIL_REQUEST_FAILED",
+      message: `Pending email request failed. ${err.message}`
+    };
+  }
+};
+
+const deletePendingEmail = async model => {
+  try {
+    await poolConnect;
+    const request = pool.request();
+    request.input("userId", mssql.Int, model.id);
+
+    await request.execute("LoginEmailChangeHistory_DeleteByUserId");
+    return true;
+  } catch (err) {
+    return {
+      isSuccess: false,
+      code: err.code || "DELETING_PENDING_EMAIL_REQUEST_FAILED",
+      message: `Pending email delete failed. ${err.message}`
     };
   }
 };
 
 // Re-transmit confirmation email
 const resendConfirmationEmail = async email => {
-  let result = null;
   try {
     await poolConnect;
-    const request = pool.request();
-    request.input("email", mssql.NVarChar, email);
-    const selectByEmailResponse = await request.execute("Login_SelectByEmail");
+    const emailRequest = pool.request();
+    emailRequest.input("email", mssql.NVarChar(100), email);
+    const emailResponse = await emailRequest.execute(
+      "Login_SelectByActiveOrPendingEmail"
+    );
+    const userRecord = emailResponse.recordset[0];
 
-    result = {
-      success: true,
+    if (!userRecord) {
+      return {
+        isSuccess: false,
+        code: "REG_ACCOUNT_NOT_FOUND",
+        message: `Account not found for email: ${email}`
+      };
+    }
+
+    const result = {
+      isSuccess: true,
       code: "REG_SUCCESS",
-      newId: selectByEmailResponse.recordset[0].id,
+      newId: userRecord.id,
       message: "Account found."
     };
-    result = await requestRegistrationConfirmation(email, result);
-    return result;
+
+    return await requestRegistrationConfirmation(email, result);
   } catch (err) {
-    // Assume any error is an email that does not correspond to
-    // an account.
     return {
-      success: false,
-      code: "REG_ACCOUNT_NOT_FOUND",
+      isSuccess: false,
+      code: "RESEND_FAILED",
       message: `Resending confirmation email to ${email} failed due to: ${err.message}`
     };
   }
@@ -143,7 +275,7 @@ const resendConfirmationEmail = async email => {
 // Generate security token and transmit registration
 // confirmation email
 const requestRegistrationConfirmation = async (email, result) => {
-  const token = uuid4();
+  const token = crypto.randomUUID();
   try {
     await poolConnect;
     const request = pool.request();
@@ -151,17 +283,19 @@ const requestRegistrationConfirmation = async (email, result) => {
     request.input("email", mssql.NVarChar, email);
     await request.execute("SecurityToken_Insert");
 
-    await sendRegistrationConfirmation(email, token);
+    const emailResult = await sendRegistrationConfirmation(email, token);
 
     return {
       ...result,
+      ...emailResult,
       message: result.message + " Sending confirmation email succeeded."
     };
   } catch (err) {
+    const explanation = JSON.stringify(err, null, 2);
     return {
-      success: false,
+      isSuccess: false,
       code: "REG_EMAIL_FAILED",
-      message: `Sending registration confirmation email to ${email} failed due to: ${err.message}`
+      message: `Sending registration confirmation email to ${email} failed due to: ${explanation}`
     };
   }
 };
@@ -170,8 +304,7 @@ const confirmRegistration = async token => {
   try {
     await poolConnect;
     const request = pool.request();
-
-    request.input("token", mssql.NVarChar, token);
+    request.input("token", mssql.NVarChar(200), token);
 
     const sqlResult = await request.execute("SecurityToken_SelectByToken");
     const resultSet = sqlResult.recordset;
@@ -179,37 +312,63 @@ const confirmRegistration = async token => {
 
     if (resultSet.length !== 1) {
       return {
-        success: false,
+        isSuccess: false,
         code: "REG_CONFIRM_TOKEN_INVALID",
         message:
           "Email confirmation failed. Invalid security token. Re-send confirmation email."
       };
     } else if (
-      (now.getTime() - resultSet[0].dateCreated.getTime()) / (60 * 60 * 1000) >=
+      (now.getTime() - new Date(resultSet[0].dateCreated).getTime()) /
+        (60 * 60 * 1000) >=
       24
     ) {
       return {
-        success: false,
+        isSuccess: false,
         code: "REG_CONFIRM_TOKEN_EXPIRED",
         message:
           "Email confirmation failed. Security token expired. Re-send confirmation email."
       };
     }
 
-    // If we get this far, we can update the login.email_confirmed flag
     const email = resultSet[0].email;
-    const updateRequest = await pool.request();
-    updateRequest.input("email", mssql.NVarChar, email);
-    await updateRequest.execute("Login_ConfirmEmail");
+
+    // Check for an active pending change request
+    const pendingRequest = pool.request();
+    pendingRequest.input("RequestedEmail", mssql.NVarChar(100), email);
+
+    const pendingResult = await pendingRequest.execute(
+      "LoginEmailChangeHistory_SelectByRecentPendingEmail"
+    );
+    const pendingEmailChange = pendingResult.recordset[0];
+
+    const confirmRequest = pool.request();
+    confirmRequest.input("email", mssql.NVarChar(100), email);
+
+    if (pendingEmailChange) {
+      await confirmRequest.execute("Login_ConfirmUpdateEmail");
+
+      return {
+        isSuccess: true,
+        code: "REG_CONFIRM_SUCCESS",
+        message: "Email change confirmed successfully.",
+        email
+      };
+    }
+    // First-time registration
+    await confirmRequest.execute("Login_ConfirmEmail");
 
     return {
-      success: true,
+      isSuccess: true,
       code: "REG_CONFIRM_SUCCESS",
-      message: "Email confirmed.",
+      message: "Email confirmed successfully.",
       email
     };
   } catch (err) {
-    return { message: err.message };
+    return {
+      isSuccess: false,
+      code: "CONFIRM_FAILED",
+      message: err.message
+    };
   }
 };
 
@@ -217,23 +376,22 @@ const confirmRegistration = async token => {
 // send password reset confirmation email.
 const forgotPassword = async model => {
   const { email } = model;
-  let result = null;
+
   try {
     const checkAccountResult = await selectByEmail(email);
-    if (checkAccountResult) {
-      result = {
-        isSuccess: true,
-        code: "FORGOT_PASSWORD_SUCCESS",
-        newId: checkAccountResult.id,
-        message: "Account found."
-      };
-    } else {
+    if (!checkAccountResult) {
       return {
         isSuccess: false,
         code: "FORGOT_PASSWORD_ACCOUNT_NOT_FOUND",
         message: `Email ${email} is not registered. `
       };
     }
+    let result = {
+      isSuccess: true,
+      code: "FORGOT_PASSWORD_SUCCESS",
+      newId: checkAccountResult.id,
+      message: "Account found."
+    };
     // Replace the success result if there is a prob
     // sending email.
     let tokenInsertResult = await requestResetPasswordConfirmation(
@@ -258,7 +416,7 @@ const forgotPassword = async model => {
 // Generate security token and transmit password reset
 // confirmation email
 const requestResetPasswordConfirmation = async (email, result) => {
-  const token = uuid4();
+  const token = crypto.randomUUID();
   try {
     await poolConnect;
     const request = pool.request();
@@ -269,10 +427,11 @@ const requestResetPasswordConfirmation = async (email, result) => {
     result = await sendResetPasswordConfirmation(email, token);
     return result;
   } catch (err) {
+    const explanation = JSON.stringify(err, null, 2);
     return {
-      success: false,
+      isSuccess: false,
       code: "FORGOT_PASSWORD_EMAIL_FAILED",
-      message: `Sending registration confirmation email to ${email} failed.`
+      message: `Sending reset password confirmation email to ${email} failed due to: ${explanation}.`
     };
   }
 };
@@ -382,8 +541,46 @@ const authenticate = async (email, password) => {
   };
 };
 
-const updateRoles = async model => {
+/**
+ * Adds a row to the LoginHistory table using the current UTC time.
+ * @param {number} loginId
+ */
+const addLastLoginDate = async loginId => {
   try {
+    await poolConnect;
+    const request = pool.request();
+    return await request
+      .input("loginId", mssql.Int, loginId)
+      .execute("LoginHistory_Insert");
+  } catch (err) {
+    // Non-blocking error: allow the login to proceed
+    console.error(
+      `[Audit Log Failure] Could not record login for ID: ${loginId}. Error: ${err.message}`
+    );
+    return null;
+  }
+};
+
+const updateRoles = async (model, updatedBy) => {
+  try {
+    const user = await selectById(model.id);
+    if (!user) {
+      return {
+        isSuccess: false,
+        code: "ROLES_UPDATE_ACCOUNT_NOT_FOUND",
+        message: `User with id ${model.id} does not exist.`
+      };
+    }
+
+    const roleLabels = {
+      isAdmin: "Admin",
+      isSecurityAdmin: "Security Admin",
+      isDro: "Development Review Office"
+    };
+    const upgradedRoles = Object.entries(roleLabels)
+      .filter(([role]) => model[role] && !user[role])
+      .map(([, label]) => label);
+
     await poolConnect;
     const request = pool.request();
     request.input("id", mssql.Int, model.id);
@@ -392,16 +589,32 @@ const updateRoles = async model => {
     request.input("isDro", mssql.Bit, model.isDro);
     await request.execute("Login_UpdateRoles");
 
+    // The roles are already saved at this point, so a failed notification
+    // must not turn the response into a failure. Log it and flag it so the
+    // Roles page can tell the security admin to notify LADOT another way.
+    let notificationFailed = false;
+    if (upgradedRoles.length > 0) {
+      try {
+        await sendPermissionUpgradeNotification(user, upgradedRoles, updatedBy);
+      } catch (err) {
+        notificationFailed = true;
+        console.error(
+          `Roles updated for account ${model.id}, but the permission upgrade notification failed to send: ${err.message}`
+        );
+      }
+    }
+
     return {
       isSuccess: true,
       code: "ROLES_UPDATE_SUCCESS",
-      message: "Roles Updates."
+      message: "Roles Updates.",
+      notificationFailed
     };
   } catch (err) {
     return {
       isSuccess: false,
       code: "ROLES_UPDATE_FAILED",
-      message: `Password reset failed. ${err.message}`
+      message: `Role update failed. ${err.message}`
     };
   }
 };
@@ -572,6 +785,53 @@ const deleteUser = async id => {
   }
 };
 
+const cleanupInactive = async () => {
+  try {
+    await poolConnect;
+    const request = pool.request();
+    const selectResult = await request.execute(
+      "Login_SelectInactiveForCleanup"
+    );
+    const inactiveAccounts = selectResult.recordset;
+
+    let deletedCount = 0;
+    let failedCount = 0;
+    const errors = [];
+
+    for (const account of inactiveAccounts) {
+      try {
+        const delResult = await deleteUser(account.id);
+        if (delResult.isSuccess) {
+          deletedCount++;
+        } else {
+          failedCount++;
+          errors.push({
+            id: account.id,
+            email: account.email,
+            message: delResult.message
+          });
+        }
+      } catch (err) {
+        failedCount++;
+        errors.push({
+          id: account.id,
+          email: account.email,
+          message: err.message || err.toString()
+        });
+      }
+    }
+
+    return {
+      isSuccess: true,
+      deletedCount,
+      failedCount,
+      errors
+    };
+  } catch (err) {
+    return Promise.reject(err);
+  }
+};
+
 async function hashPassword(user) {
   if (!user.password) throw user.invalidate("password", "password is required");
   if (user.password.length < 8)
@@ -581,19 +841,23 @@ async function hashPassword(user) {
 }
 
 module.exports = {
-  selectAll,
-  // selectById,
-  register,
-  updateAccount,
-  confirmRegistration,
-  resendConfirmationEmail,
-  forgotPassword,
-  resetPassword,
-  authenticate,
-  updateRoles,
+  addLastLoginDate,
   archiveUser,
-  unarchiveUser,
+  authenticate,
+  cleanupInactive,
+  confirmRegistration,
+  deleteUser,
+  deletePendingEmail,
+  forgotPassword,
   getAllArchivedUsers,
   getAllDROfficeUsers,
-  deleteUser
+  getPendingEmail,
+  register,
+  resendConfirmationEmail,
+  resetPassword,
+  selectAll,
+  // selectById,
+  unarchiveUser,
+  updateAccount,
+  updateRoles
 };

@@ -29,7 +29,7 @@ const useStyles = createUseStyles(theme => ({
   icon: {
     height: "40px",
     width: "40px",
-    color: theme.colorBlack,
+    color: theme.colorLADOTBlack,
     marginBottom: "0",
     verticalAlign: "middle"
   }
@@ -49,6 +49,7 @@ export default function RenameSnapshotModal({
       mounted={mounted}
       onClose={onClose}
       initialFocus="#duplicateName"
+      omitCloseBox={true}
     >
       <div className={classes.container}>
         <div className={classes.heading1}>
@@ -60,7 +61,7 @@ export default function RenameSnapshotModal({
         </div>
         <div className={classes.subheading} style={{ width: "75%" }}>
           <input
-            placeholder="New project name for snapshot"
+            placeholder="New TDM Plan name for snapshot"
             type="text"
             id="duplicateName"
             name="duplicateName"

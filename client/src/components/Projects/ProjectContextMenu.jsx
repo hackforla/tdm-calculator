@@ -22,12 +22,15 @@ const useStyles = createUseStyles(theme => ({
     display: "flex",
     flexDirection: "column",
     listStyleType: "none",
+    fontSize: "20px",
     margin: 0,
     padding: 0
   },
   listItem: {
     display: "flex",
     flexDirection: "row",
+    alignItems: "center",
+    color: theme.colorDarkNavy,
     padding: "0.5rem",
     "&:hover": {
       background: "#B2C0D3",
@@ -37,10 +40,14 @@ const useStyles = createUseStyles(theme => ({
   listItemDisabled: {
     display: "flex",
     flexDirection: "row",
+    alignItems: "center",
     padding: "0.5rem",
-    color: theme.colors.secondary.mediumGray
+    color: theme.colorMediumGray
   },
-  listItemIcon: { marginRight: "0.3rem" }
+  listItemIcon: {
+    fontSize: "28px",
+    marginRight: "0.5rem"
+  }
 }));
 
 const ProjectContextMenu = ({
@@ -53,21 +60,39 @@ const ProjectContextMenu = ({
   handleRenameSnapshotModalOpen,
   handleShareSnapshotModalOpen,
   handleSubmitModalOpen,
+  handleDROModalOpenWithPreCheck,
   handlePrintPdf,
-  handleHide
+  handleHide,
+  ariaControlsId,
+  isDroCommitted,
+  isSubmittingSnapshot
 }) => {
   const theme = useTheme();
   const classes = useStyles(theme);
   const userContext = useContext(UserContext);
   const account = userContext.account;
+  const isProjectOwner = userContext.account.id === project.loginId;
+  const isSnapshotSubmitted = Boolean(project.dateSubmitted);
+  const getIsDeleteActionValid = () => isProjectOwner && !isSnapshotSubmitted;
+  const isDeleteActionValid = getIsDeleteActionValid();
 
   const handleClick = callback => {
     callback(project);
     closeMenu();
   };
 
+  const handleSubmitSnapshotClick = () => {
+    isSubmittingSnapshot.current = true;
+    if (isDroCommitted()) {
+      handleSubmitModalOpen(project);
+    } else {
+      handleDROModalOpenWithPreCheck(project);
+    }
+    closeMenu();
+  };
+
   return (
-    <ul className={classes.list}>
+    <ul className={classes.list} id={ariaControlsId}>
       {project.dateSnapshotted && project.loginId == account?.id ? (
         <li
           className={classes.listItem}
@@ -123,7 +148,7 @@ const ProjectContextMenu = ({
       project.loginId == account?.id ? (
         <li
           className={classes.listItem}
-          onClick={() => handleClick(handleSubmitModalOpen)}
+          onClick={() => handleSubmitSnapshotClick()}
         >
           <TbFileExport
             className={classes.listItemIcon}
@@ -184,32 +209,37 @@ const ProjectContextMenu = ({
         )}
       </li>
 
-      {project.loginId !== account?.id ? null : (
-        <li
-          onClick={() => handleClick(handleDeleteModalOpen)}
-          className={classes.listItem}
-          style={{ borderTop: "1px solid black" }}
-        >
-          {project.dateTrashed ? (
-            <>
-              <MdRestoreFromTrash
-                className={classes.listItemIcon}
-                alt={`Restore Project from Trash Icon`}
-              />
-              Restore from Trash
-            </>
-          ) : (
-            <>
-              <MdDelete
-                className={classes.listItemIcon}
-                style={{ color: theme.colorCritical }}
-                alt={`Delete Project Icon`}
-              />
-              Delete
-            </>
-          )}
-        </li>
-      )}
+      {project.loginId === account?.id &&
+        (project.dateTrashed || isDeleteActionValid) && (
+          <li
+            onClick={() => handleClick(handleDeleteModalOpen)}
+            className={classes.listItem}
+            style={{
+              borderTop: isDeleteActionValid ? "1px solid #B3B3B3" : "none"
+            }}
+          >
+            {project.dateTrashed ? (
+              <>
+                <MdRestoreFromTrash
+                  className={classes.listItemIcon}
+                  alt="Restore Project from Trash Icon"
+                />
+                Restore from Trash
+              </>
+            ) : (
+              <>
+                <MdDelete
+                  className={classes.listItemIcon}
+                  style={{ color: theme.colorCritical }}
+                  alt="Delete Project Icon"
+                />
+                <p style={{ color: theme.colorCritical, fontSize: 20 }}>
+                  Delete
+                </p>
+              </>
+            )}
+          </li>
+        )}
     </ul>
   );
 };
@@ -224,8 +254,12 @@ ProjectContextMenu.propTypes = {
   handleRenameSnapshotModalOpen: PropTypes.func,
   handleShareSnapshotModalOpen: PropTypes.func,
   handleSubmitModalOpen: PropTypes.func,
+  handleDROModalOpenWithPreCheck: PropTypes.func,
   handlePrintPdf: PropTypes.func,
-  handleHide: PropTypes.func
+  handleHide: PropTypes.func,
+  ariaControlsId: PropTypes.string,
+  isDroCommitted: PropTypes.func,
+  isSubmittingSnapshot: PropTypes.object
 };
 
 export default ProjectContextMenu;

@@ -15,8 +15,10 @@ let connection;
 const setupContainer = async () => {
   try {
     console.log("Starting the MS SQL Server container...");
-    container = await new MSSQLServerContainer()
-      .withWaitForMessage(/.*Attribute synchronization manager initialized*/)
+    container = await new MSSQLServerContainer(
+      "mcr.microsoft.com/mssql/server:2022-CU13-ubuntu-22.04"
+    )
+      .withWaitForMessage(/.*SQL Server is now ready for client connections.*/)
       .acceptLicense()
       .withPassword(DB_PASSWORD)
       .withEnvironment({ MSSQL_PID: "Express" })
@@ -35,6 +37,7 @@ const setupContainer = async () => {
         idleTimeoutMillis: 30000
       },
       options: {
+        encrypt: process.env.SQL_ENCRYPT === "false" ? false : true,
         trustServerCertificate: true
       }
     };

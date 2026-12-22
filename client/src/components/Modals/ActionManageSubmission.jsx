@@ -1,7 +1,7 @@
 import React from "react";
 import PropTypes from "prop-types";
 import ModalDialog from "../UI/Modal";
-import ManageSubmissionForm from "../Submissions/ManageSubmissionForm";
+import ManageSubmissionForm from "../ManageSubmissions/ManageSubmissionForm";
 
 const ActionManageSubmission = ({
   mounted,
@@ -10,11 +10,7 @@ const ActionManageSubmission = ({
   assigneeList
 }) => {
   return (
-    <ModalDialog
-      mounted={mounted}
-      onClose={onClose}
-      initialFocus="#duplicateName"
-    >
+    <ModalDialog mounted={mounted} onClose={onClose} omitCloseBox={true}>
       <ManageSubmissionForm
         onClose={onClose}
         project={project}

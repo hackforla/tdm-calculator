@@ -20,13 +20,13 @@ const useStyles = createUseStyles({
 });
 
 const ClientAreaLayout = ({ appContainerRef }) => {
+  const { configs } = useLoaderData();
   const classes = useStyles();
   const [checklistModalOpen, setChecklistModalOpen] = useState(false);
   const [hasAcceptedTerms, setAcceptedTerms] = useState(() => {
     const accepted = localStorage.getItem("termsAndConditions");
     return accepted === "Accepted";
   });
-  const { configs } = useLoaderData();
 
   const toggleChecklistModal = () => {
     setChecklistModalOpen(!checklistModalOpen);

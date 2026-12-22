@@ -2,6 +2,8 @@ import axios from "axios";
 
 const baseUrl = "/api/projects";
 
+// To get all the projects for the user for use by the client, use the useProject hook getProjects
+// function instead of this, since it has additional logic to update the Program Guidelines version as well.
 export function get() {
   try {
     return axios.get(baseUrl);
@@ -10,16 +12,22 @@ export function get() {
   }
 }
 
+// To get a project by Id for use by the client, use the useProject hook getProjectById
+// function instead of this, since it has additional logic to update the Program Guidelines
+// version as well.
 export function getById(id) {
   return axios.get(`${baseUrl}/${id}`);
 }
 
-export function getByIdWithEmail(id) {
-  return axios.get(`${baseUrl}/projectShare/${id}`);
-}
-
 export function post(project) {
-  return axios.post(baseUrl, project);
+  // Make sure certain fields have non-null values
+  const prj = {
+    ...project,
+    projectName: project.projectName || "",
+    address: project.address || "",
+    description: project.description || ""
+  };
+  return axios.post(baseUrl, prj);
 }
 
 export function put(project) {
@@ -30,8 +38,16 @@ export function del(id) {
   return axios.delete(`${baseUrl}/${id}`);
 }
 
-export function submit(id) {
-  return axios.put(`${baseUrl}/submit`, id);
+export function submit(data) {
+  return axios.put(`${baseUrl}/submit`, data);
+}
+
+export function verifyReplacement(projectId) {
+  return axios.get(`${baseUrl}/verifyReplacement/${projectId}`);
+}
+
+export function replaceByProject(data) {
+  return axios.put(`${baseUrl}/replaceByProject`, data);
 }
 
 export function snapshot(id) {
@@ -67,7 +83,23 @@ export function trash(projectIds, trash) {
   }
 }
 
-// New function to update the DRO ID
+export function updateCalculationId(
+  projectId,
+  calculationId,
+  isCalculationIdOverride,
+  targetPoints,
+  earnedPoints,
+  projectLevel
+) {
+  return axios.put(`${baseUrl}/updateCalculationId/${projectId}`, {
+    calculationId,
+    isCalculationIdOverride,
+    targetPoints,
+    earnedPoints,
+    projectLevel
+  });
+}
+
 export function updateDroId(projectId, droId, loginId) {
   return axios.put(`${baseUrl}/updateDroId/${projectId}`, { droId, loginId });
 }
@@ -80,6 +112,8 @@ export function updateTotals(requestBody) {
   return axios.put(`${baseUrl}/updateTotals/${requestBody.id}`, requestBody);
 }
 
+// Client should not use this directly, but use the useProject hook's getSubmissions
+// function instead, since it has additional logic to update the Program Guidelines version as well.
 export function getSubmissions() {
   try {
     return axios.get(`${baseUrl}/submissions`);
@@ -88,6 +122,8 @@ export function getSubmissions() {
   }
 }
 
+// Client should not use this directly, but use the useProject hook's getSubmissions
+// function instead, since it has additional logic to update the Program Guidelines version as well.
 export function getSubmissionsAdmin() {
   try {
     return axios.get(`${baseUrl}/submissionsadmin`);

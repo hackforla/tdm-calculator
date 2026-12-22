@@ -10,7 +10,7 @@ const useStyles = createUseStyles({
   td: {
     padding: "0.2em",
     textAlign: "left",
-    width: "5%"
+    width: "1%"
   },
   tdCenterAlign: {
     textAlign: "center"
@@ -55,11 +55,11 @@ const useStyles = createUseStyles({
   }
 });
 
-const Td = ({ children, align }) => {
+const Td = ({ children, align, width }) => {
   const theme = useTheme();
   const classes = useStyles(theme);
 
-  const cellClass = `${classes.td} ${
+  const cellClass = `${classes.td} ${width ? `width: ${width};` : ""} ${
     align === "center"
       ? classes.tdCenterAlign
       : align === "right"
@@ -70,7 +70,7 @@ const Td = ({ children, align }) => {
   return <td className={cellClass}>{children}</td>;
 };
 
-const TdExpandable = ({ children }) => {
+const TdExpandable = ({ children, width }) => {
   const theme = useTheme();
   const classes = useStyles(theme);
 
@@ -91,20 +91,29 @@ const TdExpandable = ({ children }) => {
   }, []);
 
   return (
-    <td className={classes.td}>
+    <td className={classes.td} style={{ width }}>
       <div className={classes.contentContainer}>
         <span ref={contentRef} className={wrapperClass}>
           {children}
         </span>
         {isTruncated && (
           <button
+            type="button"
+            aria-expanded={isExpanded}
+            aria-controls="expand-description"
+            id="expand-description"
+            aria-label={isExpanded ? "Collapse content" : "Expand content"}
             className={classes.expandButton}
             onClick={() => setIsExpanded(!isExpanded)}
           >
             {isExpanded ? (
-              <MdOutlineKeyboardArrowUp className={classes.expandButtonIcon} />
+              <MdOutlineKeyboardArrowUp
+                aria-hidden="true"
+                className={classes.expandButtonIcon}
+              />
             ) : (
               <MdOutlineKeyboardArrowDown
+                aria-hidden="true"
                 className={classes.expandButtonIcon}
               />
             )}
@@ -119,9 +128,11 @@ export { Td, TdExpandable };
 
 Td.propTypes = {
   children: PropTypes.node,
-  align: PropTypes.string
+  align: PropTypes.string,
+  width: PropTypes.string
 };
 
 TdExpandable.propTypes = {
-  children: PropTypes.node
+  children: PropTypes.node,
+  width: PropTypes.string
 };

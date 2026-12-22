@@ -1,4 +1,4 @@
-import React, { useContext, useRef } from "react";
+import React, { useContext, useEffect, useState } from "react";
 import UserContext from "../../contexts/UserContext";
 import PropTypes from "prop-types";
 import { createUseStyles, useTheme } from "react-jss";
@@ -12,8 +12,9 @@ import {
 } from "react-icons/md";
 import { Tooltip } from "react-tooltip";
 import PdfPrint from "../PdfPrint/PdfPrint";
-import { useReactToPrint } from "react-to-print";
 import { ENABLE_UPDATE_TOTALS } from "../../helpers/Constants";
+import useCalculator from "../../hooks/useCalculator";
+import usePrintOnDemand from "../../hooks/usePrintOnDemand";
 
 import * as projectResultService from "../../services/projectResult.service";
 
@@ -46,7 +47,7 @@ const useStyles = createUseStyles(theme => ({
   },
   multiStatus: {
     ...theme.typography.subHeading,
-    color: theme.colors.primary.navy,
+    color: theme.colorDarkNavy,
     textAlign: "left"
   },
   buttonStyle: {
@@ -64,7 +65,7 @@ const useStyles = createUseStyles(theme => ({
   iconDisabled: {
     height: "28px",
     width: "28px",
-    color: theme.colors.lightGray
+    color: theme.colorLightGray
   }
 }));
 
@@ -75,14 +76,15 @@ const MultiProjectToolbarMenu = ({
   checkedProjectIds,
   criteria,
   checkedProjectsStatusData,
-  pdfProjectData,
   isActiveProjectsTab
 }) => {
-  const printRef = useRef(null);
   const theme = useTheme();
   const classes = useStyles(theme);
   const userContext = useContext(UserContext);
   const account = userContext.account;
+  const [calculate] = useCalculator();
+  const [projectData, setProjectData] = useState();
+
   let project = null;
   if (
     checkedProjectIds.length === 1 &&
@@ -95,6 +97,9 @@ const MultiProjectToolbarMenu = ({
       account.id === checkedProjectsStatusData.loginId
     : false;
 
+  const checkedProjectsSubmittedStatus =
+    checkedProjectsStatusData.dateSubmitted;
+
   const isBtnDisabled = (projProp, criteriaProp) => {
     const sameDateVals = checkedProjectsStatusData[projProp] !== false;
     const criteriaFilter = criteria[criteriaProp] === "all";
@@ -104,31 +109,93 @@ const MultiProjectToolbarMenu = ({
   };
 
   const isHideBtnDisabled =
-    !checkedProjectsStatusData.loginId ||
-    isBtnDisabled("dateHidden", "visibility");
+    !checkedProjectIds.length || isBtnDisabled("dateHidden", "visibility");
+
+  /**
+   * Shared TDM Plans must be deleted one at a time (kebab menu or single selection),
+   * so block bulk delete when any selected plan is shared.
+   */
+  const hasMultipleWithShared =
+    isActiveProjectsTab &&
+    checkedProjectIds.length > 1 &&
+    checkedProjectsStatusData.hasSharedProject;
 
   const isDelBtnDisabled =
     !isProjectOwner ||
+    checkedProjectsSubmittedStatus !== null ||
     isBtnDisabled("dateTrashed", "status") ||
-    !isActiveProjectsTab;
+    hasMultipleWithShared;
 
-  const tooltipMsg = criteriaProp => {
-    if (checkedProjectIds.length === 0) return;
+  const getTooltipMsg = actionType => {
+    const hasNoSelection = checkedProjectIds.length === 0;
 
-    if (!isProjectOwner && criteriaProp !== "visibility") {
-      return "You have selected a project that does not belong to you";
+    if (actionType === "print" && checkedProjectIds.length !== 1) {
+      return "Please select one TDM Plan";
     }
+
+    if (!actionType || hasNoSelection) return null;
+
+    const contentRules = {
+      delete: () => {
+        // first priority check is ownership, if both are selected prioritize ownership msg
+        if (!isProjectOwner)
+          return "TDM Plans shared with you cannot be deleted. Use hide function.";
+        if (checkedProjectsSubmittedStatus !== null)
+          return "Submitted TDM Plans cannot be deleted. Use hide function.";
+        if (hasMultipleWithShared)
+          return "One or more selected TDM Plans are shared. Delete shared TDM Plans individually.";
+        return null;
+      },
+      visibility: () => {
+        // false indicates mixed statuses
+        if (checkedProjectsStatusData.dateHidden === false) {
+          return "Your selection includes both hidden and visible items";
+        }
+        return null;
+      }
+    };
+
+    return contentRules[actionType]?.() ?? null;
   };
+
+  // fetching rules for PDF
+  useEffect(() => {
+    const fetchRules = async () => {
+      let project;
+
+      if (
+        checkedProjectIds.length === 1 &&
+        Object.keys(checkedProjectsStatusData).length > 0
+      ) {
+        project = checkedProjectsStatusData;
+      }
+
+      if (project && project.id && project.calculationId) {
+        const rules = await calculate(project);
+        setProjectData({ pdf: rules });
+      }
+    };
+
+    fetchRules().catch(console.error);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [checkedProjectIds, checkedProjectsStatusData]);
 
   const hasPdfData = () => {
-    return pdfProjectData && !!pdfProjectData.pdf;
+    return projectData && !!projectData.pdf;
   };
 
-  const handlePrintPdf = useReactToPrint({
-    content: () => printRef.current,
-    bodyClass: "printContainer",
-    pageStyle: ".printContainer {overflow: hidden;}"
-  });
+  const {
+    contentRef: printRef,
+    isPrinting,
+    handlePrint: handlePrintPdf
+  } = usePrintOnDemand(
+    {
+      documentTitle: `Project Summary Report`,
+      bodyClass: "printContainer",
+      pageStyle: ".printContainer {overflow: hidden;}"
+    },
+    !!project && hasPdfData()
+  );
 
   const handleComputeTotals = async () => {
     for (let i = 0; i < checkedProjectIds.length; i++) {
@@ -139,7 +206,7 @@ const MultiProjectToolbarMenu = ({
   return (
     <div className={classes.container}>
       <div className={classes.multiStatus}>
-        {checkedProjectIds.length} Projects Selected
+        {checkedProjectIds.length} TDM Plans Selected
       </div>
       <ul className={classes.list}>
         {ENABLE_UPDATE_TOTALS ? (
@@ -157,9 +224,10 @@ const MultiProjectToolbarMenu = ({
           <button
             id="csv-btn"
             className={`${classes.buttonStyle} ${classes.showPointer}`}
-            onClick={handleCsvModalOpen}
+            onClick={() => handleCsvModalOpen()}
+            aria-label="Export to CSV"
           >
-            <FaFileCsv className={classes.iconSmall} />
+            <FaFileCsv aria-hidden="true" className={classes.iconSmall} />
           </button>
         </li>
         <li>
@@ -170,8 +238,11 @@ const MultiProjectToolbarMenu = ({
             }`}
             onClick={handlePrintPdf}
             disabled={checkedProjectIds.length !== 1}
+            aria-label="Print PDF"
+            aria-disabled={checkedProjectIds.length !== 1}
           >
             <MdPrint
+              aria-hidden="true"
               className={
                 checkedProjectIds.length !== 1
                   ? classes.iconDisabled
@@ -179,30 +250,27 @@ const MultiProjectToolbarMenu = ({
               }
             />
           </button>
-          {checkedProjectIds.length !== 1 ? (
-            <Tooltip
-              // Cannot use JSS, because Tooltip default styles would overwrite
-              style={{
-                ...theme.typography.paragraph1,
-                backgroundColor: theme.colors.secondary.lightGray,
-                width: "12rem",
-                borderRadius: "5px",
-                textAlign: "center",
-                boxShadow:
-                  "0px 4px 8px 3px rgba(0,0,0,0.15), 0px 1px 3px 0px rgba(0,0,0,0.3)"
-              }}
-              border="1px solid black"
-              anchorSelect="#print-btn"
-              content="Please select one project"
-            />
-          ) : (
-            ""
-          )}
-          {project && hasPdfData() && (
+
+          <Tooltip
+            // Cannot use JSS, because Tooltip default styles would overwrite
+            style={{
+              ...theme.typography.paragraph1,
+              backgroundColor: theme.colorDeselect,
+              width: "12rem",
+              borderRadius: "5px",
+              textAlign: "center",
+              boxShadow:
+                "0px 4px 8px 3px rgba(0,0,0,0.15), 0px 1px 3px 0px rgba(0,0,0,0.3)"
+            }}
+            border={`1px solid ${theme.colorLADOTBlack}`}
+            anchorSelect="#print-btn"
+            content={getTooltipMsg("print")}
+          />
+          {isPrinting && project && hasPdfData() && (
             <div style={{ display: "none" }}>
               <PdfPrint
                 ref={printRef}
-                rules={pdfProjectData.pdf}
+                rules={projectData.pdf}
                 project={project}
               />
             </div>
@@ -215,16 +283,20 @@ const MultiProjectToolbarMenu = ({
               !isHideBtnDisabled && classes.showPointer
             }`}
             disabled={isHideBtnDisabled}
-            onClick={handleHideBoxes}
+            onClick={() => handleHideBoxes()}
+            aria-label={`Toggle Visibility ${!checkedProjectsStatusData.dateHidden ? "Off" : "On"}`}
+            aria-disabled={isHideBtnDisabled}
           >
             {!checkedProjectsStatusData.dateHidden ? (
               <MdVisibilityOff
+                aria-hidden="true"
                 className={
                   isHideBtnDisabled ? classes.iconDisabled : classes.icon
                 }
               />
             ) : (
               <MdVisibility
+                aria-hidden="true"
                 className={
                   isHideBtnDisabled ? classes.iconDisabled : classes.icon
                 }
@@ -235,20 +307,16 @@ const MultiProjectToolbarMenu = ({
               // Cannot use JSS, because Tooltip default styles would overwrite
               style={{
                 ...theme.typography.paragraph1,
-                backgroundColor: theme.colors.secondary.lightGray,
+                backgroundColor: theme.colorDeselect,
                 width: "12rem",
                 borderRadius: "5px",
                 textAlign: "center",
                 boxShadow:
                   "0px 4px 8px 3px rgba(0,0,0,0.15), 0px 1px 3px 0px rgba(0,0,0,0.3)"
               }}
-              border="1px solid black"
+              border={`1px solid ${theme.colorLADOTBlack}`}
               anchorSelect="#hide-btn"
-              content={tooltipMsg(
-                "visibility",
-                "Your selection includes both hidden and visible items",
-                "dateHidden"
-              )}
+              content={getTooltipMsg("visibility")}
             />
           </button>
         </li>
@@ -259,21 +327,43 @@ const MultiProjectToolbarMenu = ({
               !isDelBtnDisabled && classes.showPointer
             }`}
             disabled={isDelBtnDisabled}
-            onClick={handleDeleteModalOpen}
+            onClick={() => handleDeleteModalOpen()}
+            aria-label={
+              isActiveProjectsTab ? "Delete Projects" : "Restore Projects"
+            }
+            aria-disabled={isDelBtnDisabled}
           >
             {isActiveProjectsTab ? (
               <MdDelete
+                aria-hidden="true"
                 className={
                   isDelBtnDisabled ? classes.iconDisabled : classes.icon
                 }
               />
             ) : (
               <MdRestoreFromTrash
+                aria-hidden="true"
                 className={
                   isDelBtnDisabled ? classes.iconDisabled : classes.icon
                 }
               />
             )}
+
+            <Tooltip
+              // Cannot use JSS, because Tooltip default styles would overwrite
+              style={{
+                ...theme.typography.paragraph1,
+                backgroundColor: theme.colorDeselect,
+                width: "12rem",
+                borderRadius: "5px",
+                textAlign: "center",
+                boxShadow:
+                  "0px 4px 8px 3px rgba(0,0,0,0.15), 0px 1px 3px 0px rgba(0,0,0,0.3)"
+              }}
+              border={`1px solid ${theme.colorLADOTBlack}`}
+              anchorSelect="#delete-btn"
+              content={getTooltipMsg("delete")}
+            />
           </button>
         </li>
       </ul>
@@ -288,7 +378,7 @@ MultiProjectToolbarMenu.propTypes = {
   checkedProjectIds: PropTypes.arrayOf(PropTypes.number).isRequired,
   criteria: PropTypes.object.isRequired,
   checkedProjectsStatusData: PropTypes.object.isRequired,
-  pdfProjectData: PropTypes.object,
+  // pdfProjectData: PropTypes.object,
   isActiveProjectsTab: PropTypes.bool.isRequired
 };
 

@@ -1,6 +1,7 @@
 const { pool, poolConnect } = require("./tedious-pool");
 const mssql = require("mssql");
-const { sendSnapshotSubmissionToDRO } = require("./sendgrid-service");
+const { sendSnapshotSubmissionToDRO } = require("./email.service");
+const { sanitize } = require("../utils/sanitize-html");
 
 const getAll = async loginId => {
   try {
@@ -8,6 +9,7 @@ const getAll = async loginId => {
     const request = pool.request();
     request.input("LoginId", mssql.Int, loginId);
     const response = await request.execute("Project_SelectAll");
+
     return response.recordset;
   } catch (err) {
     console.log(err);
@@ -53,6 +55,7 @@ const post = async item => {
     await poolConnect;
     const request = pool.request();
     request.input("name", mssql.NVarChar, item.name); // 200
+    request.input("projectName", mssql.NVarChar, item.projectName); // 200
     request.input("address", mssql.NVarChar, item.address); // 200
     request.input("description", mssql.NVarChar, item.description); // max
     request.input("formInputs", mssql.NVarChar, item.formInputs); // max
@@ -73,8 +76,8 @@ const put = async item => {
   try {
     await poolConnect;
     const request = pool.request();
-
     request.input("name", mssql.NVarChar, item.name); // 200
+    request.input("projectName", mssql.NVarChar, item.projectName); // 200
     request.input("address", mssql.NVarChar, item.address); // 200
     request.input("description", mssql.NVarChar, item.description); // max
     request.input("formInputs", mssql.NVarChar, item.formInputs); // max
@@ -84,7 +87,8 @@ const put = async item => {
     request.input("loginId", mssql.Int, item.loginId);
     request.input("calculationId", mssql.Int, item.calculationId);
     request.input("id", mssql.Int, item.id);
-    await request.execute("Project_Update");
+    const response = await request.execute("Project_Update");
+    return response.returnValue;
   } catch (err) {
     return Promise.reject(err);
   }
@@ -188,6 +192,40 @@ const submit = async (id, loginId) => {
   }
 };
 
+const verifyReplacement = async (id, loginId) => {
+  try {
+    await poolConnect;
+    const request = pool.request();
+
+    request.input("id", id);
+    request.input("loginId", loginId);
+
+    const response = await request.execute("Project_VerifyReplacementProject");
+    return response.returnValue;
+  } catch (err) {
+    console.log("err:", err);
+    return Promise.reject(err);
+  }
+};
+
+const replaceByProject = async (id, replacedByProjectId, loginId) => {
+  try {
+    await poolConnect;
+    const request = pool.request();
+
+    request.input("id", id);
+    request.input("replacedByProjectId", replacedByProjectId);
+    request.input("loginId", loginId);
+
+    const response = await request.execute("Project_SetReplacementProject");
+
+    return response.returnValue;
+  } catch (err) {
+    console.log("err:", err);
+    return Promise.reject(err);
+  }
+};
+
 const renameSnapshot = async (id, loginId, name) => {
   try {
     await poolConnect;
@@ -216,6 +254,39 @@ const getAllArchivedProjects = async () => {
   }
 };
 
+const updateCalculationId = async (
+  id,
+  calculationId,
+  isCalculationIdOverride,
+  loginId,
+  targetPoints,
+  earnedPoints,
+  projectLevel
+) => {
+  try {
+    await poolConnect;
+    const request = pool.request();
+
+    request.input("id", mssql.Int, id);
+    request.input("calculationId", mssql.Int, calculationId);
+    request.input(
+      "isCalculationIdOverride",
+      mssql.Bit,
+      isCalculationIdOverride
+    );
+    request.input("targetPoints", mssql.Int, targetPoints);
+    request.input("earnedPoints", mssql.Int, earnedPoints);
+    request.input("projectLevel", mssql.Int, projectLevel);
+    request.input("loginId", mssql.Int, loginId);
+
+    const response = await request.execute("Project_UpdateCalculationId");
+    return response.returnValue;
+  } catch (err) {
+    console.log("err:", err);
+    return Promise.reject(err);
+  }
+};
+
 const updateDroId = async (id, droId, loginId) => {
   try {
     await poolConnect;
@@ -241,9 +312,11 @@ const updateAdminNotes = async (id, adminNotes, loginId) => {
   try {
     await poolConnect;
     const request = pool.request();
-
+    //Admin notes are rich text content that can contain HTML.
+    // Reference Decision Records https://github.com/hackforla/tdm-calculator/wiki/Decision-Records
+    const sanitizedAdminNotes = sanitize(adminNotes);
     request.input("id", mssql.Int, id);
-    request.input("adminNotes", mssql.NVarChar(mssql.MAX), adminNotes);
+    request.input("adminNotes", mssql.NVarChar(mssql.MAX), sanitizedAdminNotes);
     request.input("LoginId", mssql.Int, loginId);
 
     const response = await request.execute("Project_UpdateAdminNotes");
@@ -359,7 +432,10 @@ module.exports = {
   submit,
   snapshot,
   updateDroId,
+  updateCalculationId,
   updateAdminNotes,
+  verifyReplacement,
+  replaceByProject,
   renameSnapshot,
   getAllArchivedProjects,
   updateTotals,

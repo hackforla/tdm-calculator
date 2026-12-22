@@ -1,9 +1,10 @@
-import React from "react";
+import React, { useContext } from "react";
 import PropTypes from "prop-types";
 import { MdLink } from "react-icons/md";
 import { createUseStyles, useTheme } from "react-jss";
 import clsx from "clsx";
-import { MdInfo } from "react-icons/md";
+import { MdInfo, MdAddCircle } from "react-icons/md";
+import UserContext from "contexts/UserContext";
 
 const useStyles = createUseStyles(theme => ({
   labelWrapper: {
@@ -13,14 +14,21 @@ const useStyles = createUseStyles(theme => ({
     "&:hover $iconContainer": {
       visibility: "visible"
     },
-    "&:hover": {
-      cursor: "pointer"
-    }
+    cursor: props =>
+      props.isAdmin || props.description ? "pointer" : "default"
+    // "&:hover": {
+    //   cursor: "pointer"
+    // }
   },
   labelWrapperWithoutDesc: {
     flexGrow: "1",
     flexShrink: "1",
-    flexBasis: "50%"
+    flexBasis: "50%",
+    "&:hover $iconContainer": {
+      visibility: "visible"
+    },
+    cursor: props =>
+      props.isAdmin || props.description ? "pointer" : "default"
   },
   tooltipLabel: {
     flexGrow: "1",
@@ -81,10 +89,14 @@ const RuleLabel = ({
   link,
   name,
   setShowDescription,
-  showDescription
+  showDescription,
+  dataType,
+  setIsEditing
 }) => {
   const theme = useTheme();
-  const classes = useStyles(theme);
+  const userContext = useContext(UserContext);
+  const isAdmin = !!userContext?.account?.isAdmin;
+  const classes = useStyles({ theme, description, isAdmin });
   const requiredStyle = required && classes.requiredInputLabel;
   const disabledStyle = !display;
 
@@ -93,57 +105,27 @@ const RuleLabel = ({
     setShowDescription(prev => !prev);
   };
 
-  // if (code && code.startsWith("UNITS_HABIT")) {
-  //   return (
-  //     <div
-  //       className={
-  //         description
-  //           ? clsx(classes.labelWrapper)
-  //           : clsx(classes.labelWrapperWithoutDesc)
-  //       }
-  //       onClick={descriptionHandler}
-  //     >
-  //       <label
-  //         htmlFor={code}
-  //         className={
-  //           showDescription
-  //             ? description
-  //               ? clsx(
-  //                   classes.accordionLabelClicked,
-  //                   requiredStyle,
-  //                   disabledStyle
-  //                 )
-  //               : clsx(classes.tooltipLabel, requiredStyle, disabledStyle)
-  //             : description
-  //             ? clsx(classes.accordionLabel, requiredStyle, disabledStyle)
-  //             : clsx(classes.tooltipLabel, requiredStyle, disabledStyle)
-  //         }
-  //       >
-  //         {link ? (
-  //           <a
-  //             href={link}
-  //             target="_blank"
-  //             rel="noopener noreferrer"
-  //             tabIndex="-1"
-  //           >
-  //             {name}
-  //             <MdLink color="black" transform="shrink-5" />
-  //           </a>
-  //         ) : (
-  //           name
-  //         )}
-  //       </label>
-  //       {description ? (
-  //         <span
-  //           className={clsx("fa-layers fa-fw", classes.iconContainer)}
-  //           style={showDescription ? { visibility: "visible" } : {}}
-  //         >
-  //           <MdInfo className={classes.infoIcon} />
-  //         </span>
-  //       ) : null}
-  //     </div>
-  //   );
-  // }
+  const addDescriptionHandler = e => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (setIsEditing) {
+      setIsEditing(prev => !prev);
+    }
+  };
+
+  /**
+   * dataType === "none" indicates that the rule does not have an input, and therefore no htmlFor target for the label.
+   * In this case, return null to avoid WAVE error about label without associated form control.
+   * For rules with inputs, return the code to associate the label with the input.
+   * @param code string
+   * @returns code (string) or null
+   */
+  const getLabelTarget = code => {
+    return dataType === "none" ? null : code;
+  };
+
+  // use a span for labels without associated form controls to avoid WAVE error
+  const LabelTag = getLabelTarget(code) ? "label" : "span";
 
   return (
     <div
@@ -154,8 +136,8 @@ const RuleLabel = ({
       }
       onClick={descriptionHandler}
     >
-      <label
-        htmlFor={code || null}
+      <LabelTag
+        htmlFor={getLabelTarget(code)}
         className={
           showDescription
             ? description
@@ -183,7 +165,7 @@ const RuleLabel = ({
         ) : (
           name
         )}
-      </label>
+      </LabelTag>
       {description ? (
         <span
           className={clsx("fa-layers fa-fw", classes.iconContainer)}
@@ -191,7 +173,16 @@ const RuleLabel = ({
         >
           <MdInfo className={classes.infoIcon} />
         </span>
-      ) : null}
+      ) : (
+        isAdmin && (
+          <span
+            className={clsx("fa-layers fa-fw", classes.iconContainer)}
+            onClick={addDescriptionHandler}
+          >
+            <MdAddCircle className={classes.infoIcon} />
+          </span>
+        )
+      )}
     </div>
   );
 };
@@ -205,6 +196,8 @@ RuleLabel.propTypes = {
   required: PropTypes.bool,
   link: PropTypes.string,
   setShowDescription: PropTypes.func,
-  showDescription: PropTypes.bool
+  showDescription: PropTypes.bool,
+  dataType: PropTypes.string,
+  setIsEditing: PropTypes.func
 };
 export default RuleLabel;

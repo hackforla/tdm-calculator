@@ -69,6 +69,28 @@ const updateAccount = async (req, res) => {
   }
 };
 
+const getPendingEmail = async (req, res) => {
+  try {
+    const loggedInUser = req.user.id;
+    const response = await accountService.getPendingEmail({ id: loggedInUser });
+    res.send(response);
+  } catch (err) {
+    res.status(500).json({ error: err.toString() });
+  }
+};
+
+const deletePendingEmail = async (req, res) => {
+  try {
+    const loggedInUser = req.user.id;
+    const response = await accountService.deletePendingEmail({
+      id: loggedInUser
+    });
+    res.send(response);
+  } catch (err) {
+    res.status(err.code || 500).json({ error: err.toString() });
+  }
+};
+
 const resendConfirmationEmail = async (req, res) => {
   try {
     const response = await accountService.resendConfirmationEmail(
@@ -117,6 +139,8 @@ const login = async (req, res, next) => {
     const resp = await accountService.authenticate(email, password);
     if (resp.isSuccess) {
       req.user = resp.user;
+
+      await accountService.addLastLoginDate(req.user.id);
       next();
     } else {
       res.json(resp);
@@ -137,8 +161,12 @@ const put = async (req, res) => {
 
 const putRoles = async (req, res) => {
   try {
-    await accountService.updateRoles(req.body);
-    res.sendStatus(200);
+    const response = await accountService.updateRoles(req.body, req.user);
+    if (response.isSuccess) {
+      res.status(200).json(response);
+    } else {
+      res.status(500).json(response);
+    }
   } catch (err) {
     res.status(500).send(err);
   }
@@ -223,6 +251,15 @@ const deleteById = async (req, res) => {
   }
 };
 
+const cleanupInactive = async (req, res) => {
+  try {
+    const response = await accountService.cleanupInactive();
+    res.send(response);
+  } catch (err) {
+    res.status(500).send(err);
+  }
+};
+
 module.exports = {
   getAll,
   // getById,
@@ -272,5 +309,8 @@ module.exports = {
   unarchiveById,
   getAllArchivedUsers,
   getAllDROUsers,
-  deleteById
+  deleteById,
+  cleanupInactive,
+  getPendingEmail,
+  deletePendingEmail
 };

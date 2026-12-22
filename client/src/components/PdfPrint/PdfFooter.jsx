@@ -1,9 +1,11 @@
-import React, { useState, useEffect, useContext } from "react";
-import PropTypes from "prop-types";
-import { createUseStyles } from "react-jss";
-import UserContext from "../../contexts/UserContext";
 import { DateTime } from "luxon";
-import { formatDatetime } from "../../helpers/util";
+import PropTypes from "prop-types";
+import React, { useContext, useEffect, useState } from "react";
+import { createUseStyles } from "react-jss";
+import CalculationsContext from "../../contexts/CalculationsContext";
+import UserContext from "../../contexts/UserContext";
+import { formatCalculation } from "../../helpers/Calculations";
+import { formatDate, formatDatetime } from "../../helpers/util";
 
 const useStyles = createUseStyles({
   pdfTimeText: {
@@ -14,26 +16,41 @@ const useStyles = createUseStyles({
     margin: "24px 0 0",
     width: "100%",
     position: "fixed",
-    bottom: "0",
-    height: "100px",
+    bottom: "8px",
     display: "flex",
     flexDirection: "column",
     justifyContent: "flex-end"
   }
 });
 
-const PdfFooter = ({ project }) => {
-  const { dateModified, dateSubmitted, dateSnapshotted, loginId } = project;
+const PdfFooter = ({ project, rules }) => {
+  const {
+    dateModified,
+    dateSubmitted,
+    dateSnapshotted,
+    loginId,
+    firstName,
+    lastName,
+    email,
+    shareCount
+  } = project;
   const classes = useStyles();
+  const projectNameRule = rules && rules.find(r => r.code === "PROJECT_NAME");
   const userContext = useContext(UserContext);
-  const loggedInUserId = userContext.account?.id;
+  const calculations = useContext(CalculationsContext);
   const formattedDateModified = formatDatetime(dateModified);
   const formattedDateSnapshotted = formatDatetime(dateSnapshotted);
   const formattedDateSubmitted = formatDatetime(dateSubmitted);
+  const projectType = project.dateSnapshotted ? "Snapshot" : "Draft";
+  const deletedStatus = project.dateTrashed
+    ? `${projectType} Deleted ${formatDate(project.dateTrashed)}`
+    : null;
 
   const [formattedDatePrinted, setFormattedDatePrinted] = useState(
     formatDatetime(DateTime.now())
   );
+
+  const isAdmin = userContext.account?.isAdmin || false;
 
   useEffect(() => {
     // You would update these dates based on your application logic
@@ -51,15 +68,29 @@ const PdfFooter = ({ project }) => {
 
   return (
     <section className={classes.pdfFooterContainer}>
-      {loginId && (
+      {dateModified && loginId ? (
         <>
           <div className={classes.pdfTimeText}>
+            Snapshot Created By: {firstName} {lastName}, {email}
+          </div>
+          <div className={classes.pdfTimeText}>
+            Guidelines Version:
+            {formatCalculation(calculations[projectNameRule.calculationId])}
+          </div>
+          {isAdmin && (
+            <div className={classes.pdfTimeText}>
+              Submission Status: {project.approvalStatusName}
+            </div>
+          )}
+          <div className={classes.pdfTimeText}>
             Status:{" "}
-            {!formattedDateSnapshotted
-              ? "Draft"
-              : loginId === loggedInUserId
-                ? "Snapshot"
-                : "Shared Snapshot"}
+            {deletedStatus
+              ? deletedStatus
+              : !formattedDateSnapshotted
+                ? "Draft"
+                : shareCount
+                  ? "Shared Snapshot"
+                  : "Snapshot"}
           </div>
           {formattedDateSubmitted && (
             <div className={classes.pdfTimeText}>
@@ -76,6 +107,22 @@ const PdfFooter = ({ project }) => {
               Date Last Saved: {formattedDateModified} Pacific Time
             </div>
           )}
+        </>
+      ) : (
+        <>
+          <div className={classes.pdfTimeText}>
+            Guidelines Version:
+            {formatCalculation(calculations[projectNameRule.calculationId])}
+          </div>
+          {isAdmin && (
+            <div className={classes.pdfTimeText}>
+              Submission Status: {project.approvalStatusName}
+            </div>
+          )}
+          <div className={classes.pdfTimeText}>
+            Status: {deletedStatus || "Draft"}
+          </div>
+          <div className={classes.pdfTimeText}>Date Last Saved: Unsaved</div>
         </>
       )}
 
@@ -98,7 +145,8 @@ const PdfFooter = ({ project }) => {
 };
 
 PdfFooter.propTypes = {
-  project: PropTypes.any
+  project: PropTypes.any,
+  rules: PropTypes.array
 };
 
 export default PdfFooter;

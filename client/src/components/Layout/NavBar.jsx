@@ -106,8 +106,9 @@ const NavBar = ({ navbarOpen, setNavbarOpen }) => {
   const userContext = useContext(UserContext);
   const account = userContext.account;
 
-  const handleHamburgerMenuClick = () => {
+  const handleHamburgerMenuClick = e => {
     setNavbarOpen(window.innerWidth < 900 ? !navbarOpen : false);
+    e.target.blur();
   };
 
   return (
@@ -117,10 +118,11 @@ const NavBar = ({ navbarOpen, setNavbarOpen }) => {
           <NavLink
             className={classes.link}
             to="/projects"
+            state={{ resetProjectTab: true }}
             onClick={handleHamburgerMenuClick}
             onFocus={() => setNavbarOpen(true)}
           >
-            My Projects
+            My TDM Plans
           </NavLink>
         </li>
       )}
@@ -131,14 +133,14 @@ const NavBar = ({ navbarOpen, setNavbarOpen }) => {
           onClick={handleHamburgerMenuClick}
           onFocus={() => setNavbarOpen(true)}
         >
-          Create Project
+          Create TDM Plan
         </NavLink>
       </li>
       {account && account.isSecurityAdmin && (
         <li className={classes.linkBlock}>
           <NavLink
             className={classes.link}
-            to="/roles"
+            to="/security"
             onClick={handleHamburgerMenuClick}
             onFocus={() => setNavbarOpen(true)}
           >

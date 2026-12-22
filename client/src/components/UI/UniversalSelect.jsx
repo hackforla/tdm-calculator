@@ -1,4 +1,5 @@
 import React from "react";
+import { useTheme } from "react-jss";
 import Select from "react-select";
 import PropTypes from "prop-types";
 import classNames from "classnames";
@@ -19,7 +20,7 @@ UniversalSelect.propTypes = {
   autoFocus: PropTypes.bool,
   className: PropTypes.string,
   isSearchable: PropTypes.bool,
-  maxMenuHeight: PropTypes.number
+  maxMenuHeight: PropTypes.any
 };
 
 export default function UniversalSelect({
@@ -35,6 +36,8 @@ export default function UniversalSelect({
   isSearchable = false,
   maxMenuHeight
 }) {
+  const theme = useTheme();
+
   // To make UniversalSelect compatible with a standard react <select> component, the onChange method should be passed
   // an object that at least looks like an event object.
   const handleSelectChange = selectedOption => {
@@ -46,8 +49,21 @@ export default function UniversalSelect({
     });
   };
 
+  const setFocusStyle = state => {
+    return state.isFocused || state.menuIsOpen
+      ? {
+          border: `none`,
+          outline: `2px solid ${theme.colorLinkBlue}`
+        }
+      : {
+          border: `1px solid ${theme.colorDarkGray}`,
+          outline: "none"
+        };
+  };
+
   return (
     <Select
+      aria-label={name}
       className={classNames(className)}
       autoFocus={autoFocus}
       onChange={handleSelectChange}
@@ -61,16 +77,15 @@ export default function UniversalSelect({
       isSearchable={isSearchable}
       options={options}
       maxMenuHeight={maxMenuHeight}
+      menuPlacement="auto"
+      menuPortalTarget={document.body}
+      menuPosition={"fixed"}
       styles={{
         container: (provided, state) => ({
           ...provided,
-          border:
-            state.isFocused || state.menuIsOpen
-              ? "1px solid black"
-              : "1px solid gray",
+          ...setFocusStyle(state),
           boxShadow:
             state.isFocused || state.menuIsOpen ? "none" : provided.boxShadow,
-          outline: "none",
           borderRadius: "3px",
           padding: 0
         }),
@@ -81,8 +96,8 @@ export default function UniversalSelect({
           backgroundColor: state.isSelected
             ? "#1967D2"
             : state.isFocused
-              ? "#EEF1F4"
-              : "white", // Change background color based on state
+              ? theme.colorDeselect
+              : theme.colorWhite, // Change background color based on state
           color: state.isSelected ? "white" : "black", // Ensure text is readable on dark background,
           boxShadow: "10px"
         }),
@@ -94,7 +109,7 @@ export default function UniversalSelect({
         menu: provided => ({
           ...provided,
           padding: "0", // Set padding of the dropdown menu to 0
-          border: "1px solid black",
+          border: "1px solid " + theme.colorLADOTBlack,
           boxShadow: "none",
           marginTop: "1px",
           borderRadius: "0"

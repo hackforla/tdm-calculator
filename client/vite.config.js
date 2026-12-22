@@ -5,6 +5,7 @@ import viteTsconfigPaths from "vite-tsconfig-paths";
 
 export default defineConfig({
   base: "/",
+  resolve: { tsconfigPaths: true },
   plugins: [
     svgrPlugin(),
     react({
@@ -34,6 +35,16 @@ export default defineConfig({
     host: true,
     proxy: {
       "/api": {
+        target: "http://localhost:5001",
+        changeOrigin: true,
+        secure: false
+      },
+      "/api-docs": {
+        target: "http://localhost:5001",
+        changeOrigin: true,
+        secure: false
+      },
+      "/api-docs.json": {
         target: "http://localhost:5001",
         changeOrigin: true,
         secure: false

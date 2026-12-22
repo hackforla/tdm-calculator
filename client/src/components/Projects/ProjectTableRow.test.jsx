@@ -1,349 +1,202 @@
 import React from "react";
-import { BrowserRouter } from "react-router-dom";
-import ProjectTableRow from "./ProjectTableRow";
-import { render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { render, screen, act } from "@testing-library/react";
 import "@testing-library/jest-dom";
-import TdmAuthProvider from "../Layout/TdmAuthProvider";
+import ProjectTableRow from "./ProjectTableRow";
 
 jest.mock("react-to-print", () => ({
   __esModule: true,
-  default: jest.fn(),
-  useReactToPrint: jest.fn()
+  useReactToPrint: jest.fn(() => jest.fn())
 }));
 
-const mockPrint = jest.fn();
 jest.mock("../PdfPrint/PdfPrint", () => {
   const { forwardRef } = jest.requireActual("react");
   return {
     __esModule: true,
-    default: forwardRef((props, ref) => {
-      mockPrint(props);
-      return <div ref={ref}>PdfPrint</div>;
-    })
+    default: forwardRef((props, ref) => <div ref={ref}>PdfPrint</div>)
   };
 });
 
-const mockCsv = jest.fn();
-jest.mock("react-csv", () => {
-  const { forwardRef } = jest.requireActual("react");
-  return {
-    __esModule: true,
-    CSVLink: forwardRef((props, ref) => {
-      mockCsv(props);
-      return <div ref={ref}>CSVLink</div>;
-    })
-  };
+// The row calculates the plan's rules (for the PDF) when it mounts, and shows
+// the context menu button once they are ready.
+const projectRules = [{ code: "PROJECT_NAME", name: "Rule 1", value: 1 }];
+const mockCalculate = jest.fn();
+jest.mock("../../hooks/useCalculator", () => ({
+  __esModule: true,
+  default: () => [mockCalculate]
+}));
+
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
+
+// Fake plan data only.
+const makeProject = (overrides = {}) => ({
+  id: 1,
+  name: "Project 1",
+  projectName: "Development 1",
+  address: "123 Main St",
+  firstName: "Fake",
+  lastName: "Owner",
+  dateCreated: "2022-08-01T12:00:00.000Z",
+  dateModified: "2023-08-01T12:00:00.000Z",
+  formInputs: "{}",
+  ...overrides
 });
 
-const projectRules = [
-  {
-    code: "PROJECT_NAME",
-    name: "Rule 1",
-    value: 1,
-    dataType: "number",
-    used: true
-  },
-  {
-    code: "PROJECT_ADDRESS",
-    name: "Rule 2",
-    value: 2,
-    dataType: "number",
-    used: true
-  },
-  {
-    code: "APN",
-    name: "Rule 3",
-    value: 3,
-    dataType: "choice",
-    used: true,
-    choices: [
-      { id: 1, name: "Choice 1" },
-      { id: 2, name: "Choice 2" },
-      { id: 3, name: "Choice 3" }
-    ]
-  }
-];
+const renderRow = (project, props = {}) =>
+  render(
+    <MemoryRouter>
+      <table>
+        <tbody>
+          <ProjectTableRow
+            project={project}
+            handleCsvModalOpen={jest.fn()}
+            handleCopyModalOpen={jest.fn()}
+            handleDeleteModalOpen={jest.fn()}
+            handleSnapshotModalOpen={jest.fn()}
+            handleRenameSnapshotModalOpen={jest.fn()}
+            handleShareSnapshotModalOpen={jest.fn()}
+            handleSubmitModalOpen={jest.fn()}
+            handleHide={jest.fn()}
+            handleCheckboxChange={jest.fn()}
+            checkedProjectIds={[]}
+            droOptions={[
+              { id: 1, name: "DRO #1" },
+              { id: 2, name: "DRO #2" }
+            ]}
+            onDroChange={jest.fn()}
+            onAdminNoteUpdate={jest.fn()}
+            isActiveProjectsTab={true}
+            handleProjectUpdate={jest.fn()}
+            setTargetNotReachedModalOpen={jest.fn()}
+            isSubmittingSnapshot={{ current: false }}
+            {...props}
+          />
+        </tbody>
+      </table>
+    </MemoryRouter>
+  );
 
-jest.mock("./fetchEngineRules", () =>
-  jest.fn(() => Promise.resolve(projectRules))
-);
+const contextMenuButton = () =>
+  screen.findByRole("button", { name: "context menu button" });
 
 describe("ProjectTableRow", () => {
-  const project = {
-    id: 1,
-    name: "Project 1",
-    address: "123 Main St",
-    firstName: "John",
-    lastName: "Doe",
-    dateCreated: "2022-08-01T12:00:00.000Z",
-    dateModified: "2023-08-01T12:00:00.000Z",
-    formInputs: "{}"
-  };
-
-  const handleCsvModalOpen = jest.fn();
-  const handleCopyModalOpen = jest.fn();
-  const handleDeleteModalOpen = jest.fn();
-  const handleSnapshotModalOpen = jest.fn();
-  const handleRenameSnapshotModalOpen = jest.fn();
-  const handleHide = jest.fn();
-  const handleCheckboxChange = jest.fn();
-  const checkedProjectIds = [];
-  const isAdmin = false;
-  const droOptions = {
-    data: [
-      { id: 1, name: "DRO #1" },
-      { id: 2, name: "DRO #2" }
-    ]
-  };
-  const onDroChange = jest.fn();
-  const onAdminNoteUpdate = jest.fn();
-
   beforeEach(() => {
     jest.clearAllMocks();
+    mockCalculate.mockResolvedValue(projectRules);
   });
 
-  // NOTE: must call "await waitFor()" at the end of every test
-  // this is because useEffect is triggered on render,
-  // in order to generate the CSV and PDF.
-  // and the tests need a chance to process the setProjectData.
+  // Every test awaits the context menu button, so the rules calculation
+  // started on mount finishes inside the test.
+
   it("renders project data", async () => {
-    const fetchEngineRules = require("./fetchEngineRules");
-    fetchEngineRules.mockImplementation(() => Promise.resolve(projectRules));
+    const project = makeProject();
+    renderRow(project);
 
-    render(
-      <BrowserRouter>
-        <table>
-          <tbody>
-            <ProjectTableRow
-              project={project}
-              handleCsvModalOpen={handleCsvModalOpen}
-              handleCopyModalOpen={handleCopyModalOpen}
-              handleDeleteModalOpen={handleDeleteModalOpen}
-              handleSnapshotModalOpen={handleSnapshotModalOpen}
-              handleRenameSnapshotModalOpen={handleRenameSnapshotModalOpen}
-              handleHide={handleHide}
-              handleCheckboxChange={handleCheckboxChange}
-              checkedProjectIds={checkedProjectIds}
-              isAdmin={isAdmin}
-              droOptions={droOptions}
-              onDroChange={onDroChange}
-              onAdminNoteUpdate={onAdminNoteUpdate}
-            />
-          </tbody>
-        </table>
-      </BrowserRouter>
+    expect(screen.getByRole("link", { name: project.name })).toHaveAttribute(
+      "href",
+      "/calculation/1/1"
     );
-
-    expect(screen.getByText(project.name)).toBeInTheDocument();
+    expect(screen.getByText("00000-00001")).toBeInTheDocument();
+    expect(screen.getByText(project.projectName)).toBeInTheDocument();
     expect(screen.getByText(project.address)).toBeInTheDocument();
-    expect(
-      screen.getByText(project.lastName + ", " + project.firstName)
-    ).toBeInTheDocument();
+    expect(screen.getByText("Owner, Fake")).toBeInTheDocument();
     expect(screen.getByText("2022-08-01")).toBeInTheDocument();
     expect(screen.getByText("2023-08-01")).toBeInTheDocument();
-    expect(screen.queryByTitle("Project is hidden")).not.toBeInTheDocument();
-    expect(screen.queryByText("-Deleted")).not.toBeInTheDocument();
-    expect(screen.queryByTitle("Snapshot")).not.toBeInTheDocument();
+    expect(screen.getByTitle("TDM Plan is visible")).toBeInTheDocument();
     expect(screen.getByText("Draft")).toBeInTheDocument();
 
-    await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: "context menu button" })
-      ).toBeInTheDocument()
-    );
+    expect(await contextMenuButton()).toBeInTheDocument();
   });
 
-  it("renders project form inputs", async () => {
+  it("shows the alternative number from the form inputs", async () => {
     const formInputs = { VERSION_NO: "98.6", BUILDING_PERMIT: "12345" };
-    project.formInputs = JSON.stringify(formInputs);
-    const fetchEngineRules = require("./fetchEngineRules");
-    fetchEngineRules.mockImplementation(() => Promise.resolve(projectRules));
-
-    render(
-      <BrowserRouter>
-        <table>
-          <tbody>
-            <ProjectTableRow
-              project={project}
-              handleCsvModalOpen={handleCsvModalOpen}
-              handleCopyModalOpen={handleCopyModalOpen}
-              handleDeleteModalOpen={handleDeleteModalOpen}
-              handleSnapshotModalOpen={handleSnapshotModalOpen}
-              handleRenameSnapshotModalOpen={handleRenameSnapshotModalOpen}
-              handleHide={handleHide}
-              handleCheckboxChange={handleCheckboxChange}
-              checkedProjectIds={checkedProjectIds}
-              isAdmin={isAdmin}
-              droOptions={droOptions}
-              onDroChange={onDroChange}
-              onAdminNoteUpdate={onAdminNoteUpdate}
-            />
-          </tbody>
-        </table>
-      </BrowserRouter>
-    );
+    renderRow(makeProject({ formInputs: JSON.stringify(formInputs) }));
 
     expect(screen.getByText(formInputs.VERSION_NO)).toBeInTheDocument();
     expect(
       screen.queryByText(formInputs.BUILDING_PERMIT)
     ).not.toBeInTheDocument();
 
-    await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: "context menu button" })
-      ).toBeInTheDocument()
-    );
+    expect(await contextMenuButton()).toBeInTheDocument();
   });
 
-  it("renders project date modified", async () => {
-    const dateModified = "2023-10-02T12:34:56.789Z";
-    project.dateModified = dateModified;
-    const fetchEngineRules = require("./fetchEngineRules");
-    fetchEngineRules.mockImplementation(() => Promise.resolve(projectRules));
-
-    render(
-      <BrowserRouter>
-        <TdmAuthProvider>
-          <table>
-            <tbody>
-              <ProjectTableRow
-                project={project}
-                handleCsvModalOpen={handleCsvModalOpen}
-                handleCopyModalOpen={handleCopyModalOpen}
-                handleDeleteModalOpen={handleDeleteModalOpen}
-                handleSnapshotModalOpen={handleSnapshotModalOpen}
-                handleRenameSnapshotModalOpen={handleRenameSnapshotModalOpen}
-                handleHide={handleHide}
-                handleCheckboxChange={handleCheckboxChange}
-                checkedProjectIds={checkedProjectIds}
-                isAdmin={isAdmin}
-                droOptions={droOptions}
-                onDroChange={onDroChange}
-                onAdminNoteUpdate={onAdminNoteUpdate}
-              />
-            </tbody>
-          </table>
-        </TdmAuthProvider>
-      </BrowserRouter>
-    );
+  it("shows the date modified as a Pacific time date", async () => {
+    // 12:34 UTC is 05:34 the same day in Los Angeles.
+    renderRow(makeProject({ dateModified: "2023-10-02T12:34:56.789Z" }));
 
     expect(screen.getByText("2023-10-02")).toBeInTheDocument();
-    await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: "context menu button" })
-      ).toBeInTheDocument()
-    );
+
+    expect(await contextMenuButton()).toBeInTheDocument();
   });
 
-  it("renders project hidden/trashed/snapshotted icons", async () => {
-    const dateHidden = "2021-08-03T00:00:00.000Z";
-    const dateTrashed = "2021-08-04T00:00:00.000Z";
-    const dateSnapshotted = "2021-08-05T00:00:00.000Z";
-    project.dateHidden = dateHidden;
-    project.dateTrashed = dateTrashed;
-    project.dateSnapshotted = dateSnapshotted;
-    const fetchEngineRules = require("./fetchEngineRules");
-    fetchEngineRules.mockImplementation(() => Promise.resolve(projectRules));
-
-    render(
-      <BrowserRouter>
-        <table>
-          <tbody>
-            <ProjectTableRow
-              project={project}
-              handleCsvModalOpen={handleCsvModalOpen}
-              handleCopyModalOpen={handleCopyModalOpen}
-              handleDeleteModalOpen={handleDeleteModalOpen}
-              handleSnapshotModalOpen={handleSnapshotModalOpen}
-              handleRenameSnapshotModalOpen={handleRenameSnapshotModalOpen}
-              handleHide={handleHide}
-              handleCheckboxChange={handleCheckboxChange}
-              checkedProjectIds={checkedProjectIds}
-              isAdmin={isAdmin}
-              droOptions={droOptions}
-              onDroChange={onDroChange}
-              onAdminNoteUpdate={onAdminNoteUpdate}
-            />
-          </tbody>
-        </table>
-      </BrowserRouter>
+  it("shows hidden, snapshot and days-until-deletion on the Deleted tab", async () => {
+    // Trashed a little under 10 days ago, so 80 whole days remain.
+    const dateTrashed = new Date(Date.now() - 10 * DAY + HOUR).toISOString();
+    renderRow(
+      makeProject({
+        dateHidden: "2021-08-03T00:00:00.000Z",
+        dateSnapshotted: "2021-08-05T00:00:00.000Z",
+        dateTrashed
+      }),
+      { isActiveProjectsTab: false }
     );
 
-    expect(
-      screen.queryByRole("button", { name: "context menu button" })
-    ).toBeNull();
-
-    expect(screen.getByTitle("Project is hidden")).toBeInTheDocument();
-    expect(screen.getByText("(deleted)")).toBeInTheDocument();
-    expect(screen.queryByTitle("Draft")).not.toBeInTheDocument();
+    expect(screen.getByTitle("TDM Plan is hidden")).toBeInTheDocument();
     expect(screen.getByText("Snapshot")).toBeInTheDocument();
+    expect(screen.queryByText("Draft")).not.toBeInTheDocument();
+    // Plans are permanently deleted 90 days after being trashed.
+    expect(screen.getByText("(80 days)")).toBeInTheDocument();
+    // The Deleted tab adds a Date Deleted column.
+    expect(screen.getAllByText(/^\d{4}-\d{2}-\d{2}$/)).toHaveLength(3);
 
-    await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: "context menu button" })
-      ).toBeInTheDocument()
-    );
+    expect(await contextMenuButton()).toBeInTheDocument();
   });
 
-  it("renders async project context menu", async () => {
-    const fetchEngineRules = require("./fetchEngineRules");
-    fetchEngineRules.mockImplementation(() => Promise.resolve(projectRules));
-    render(
-      <BrowserRouter>
-        <table>
-          <tbody>
-            <ProjectTableRow
-              project={project}
-              handleCsvModalOpen={handleCsvModalOpen}
-              handleCopyModalOpen={handleCopyModalOpen}
-              handleDeleteModalOpen={handleDeleteModalOpen}
-              handleSnapshotModalOpen={handleSnapshotModalOpen}
-              handleRenameSnapshotModalOpen={handleRenameSnapshotModalOpen}
-              handleHide={handleHide}
-              handleCheckboxChange={handleCheckboxChange}
-              checkedProjectIds={checkedProjectIds}
-              isAdmin={isAdmin}
-              droOptions={droOptions}
-              onDroChange={onDroChange}
-              onAdminNoteUpdate={onAdminNoteUpdate}
-            />
-          </tbody>
-        </table>
-      </BrowserRouter>
-    );
-    expect(fetchEngineRules).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole("button")).toBeNull();
+  it("shows the days until deletion in red when 7 or fewer remain", async () => {
+    const trashedDaysAgo = days =>
+      new Date(Date.now() - days * DAY + HOUR).toISOString();
 
-    await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: "context menu button" })
-      ).toBeInTheDocument()
+    const { unmount } = renderRow(
+      makeProject({ dateTrashed: trashedDaysAgo(85) }),
+      { isActiveProjectsTab: false }
     );
-    expect(mockPrint).toHaveBeenCalledTimes(1);
-    expect(mockPrint).toHaveBeenCalledWith(
-      expect.objectContaining({
-        project: project,
-        rules: projectRules
+    expect(screen.getByText("(5 days)")).toHaveStyle({
+      color: "rgb(255, 0, 0)"
+    });
+    expect(await contextMenuButton()).toBeInTheDocument();
+    unmount();
+
+    renderRow(makeProject({ dateTrashed: trashedDaysAgo(10) }), {
+      isActiveProjectsTab: false
+    });
+    expect(screen.getByText("(80 days)")).toHaveStyle({
+      color: "rgb(128, 128, 128)"
+    });
+    expect(await contextMenuButton()).toBeInTheDocument();
+  });
+
+  it("shows the context menu button only after the rules are calculated", async () => {
+    const project = makeProject();
+    let resolveRules;
+    mockCalculate.mockReturnValue(
+      new Promise(resolve => {
+        resolveRules = resolve;
       })
     );
 
-    // expect(mockCsv).toHaveBeenCalledTimes(1);
-    // expect(mockCsv).toHaveBeenCalledWith(
-    //   expect.objectContaining({
-    //     filename: "TDM-data.csv",
-    //     target: "_blank",
-    //     data: expect.arrayContaining([
-    //       expect.arrayContaining(["TDM Calculation Project Summary"]),
-    //       expect.arrayContaining([
-    //         "Rule 1",
-    //         "Rule 2",
-    //         "Rule 3 - Choice 1",
-    //         "Rule 3 - Choice 2",
-    //         "Rule 3 - Choice 3"
-    //       ]),
-    //       expect.arrayContaining(["1", "2", "Y", "N", "N"])
-    //     ])
-    //   })
-    // );
+    renderRow(project);
+
+    expect(mockCalculate).toHaveBeenCalledTimes(1);
+    expect(mockCalculate).toHaveBeenCalledWith(project);
+    expect(
+      screen.queryByRole("button", { name: "context menu button" })
+    ).not.toBeInTheDocument();
+
+    await act(async () => resolveRules(projectRules));
+
+    expect(
+      screen.getByRole("button", { name: "context menu button" })
+    ).toBeInTheDocument();
   });
 });

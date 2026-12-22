@@ -8,10 +8,11 @@ import ProjectDetail from "./ProjectDetail";
 import MeasureSelected from "./MeasureSelected";
 import PointsEarnedMessage from "./PointsEarnedMessage";
 import LandUses from "./LandUses";
+import Level0Page from "../Level0Page";
 import Result from "./Result";
 import { createUseStyles, useTheme } from "react-jss";
 
-const useStyles = createUseStyles({
+const useStyles = createUseStyles(theme => ({
   projectSummary: {
     display: "flex",
     flexDirection: "column",
@@ -34,7 +35,7 @@ const useStyles = createUseStyles({
     border: "2px solid #E46247"
   },
   normalBorder: {
-    border: "1px solid #E7EBF0"
+    border: `1px solid ${theme.colorMediumGray}`
   },
   rule: {
     display: "flex",
@@ -56,7 +57,7 @@ const useStyles = createUseStyles({
     marginTop: "25px"
   },
   categoryHeaderContainer: {
-    background: "#E7EBF0",
+    background: theme.colorDeselect,
     paddingLeft: "12px",
     paddingRight: "3rem",
     paddingTop: "4px"
@@ -66,8 +67,7 @@ const useStyles = createUseStyles({
     fontFamily: "Calibri",
     fontWeight: "700",
     fontStyle: "normal",
-    lineHeight: "32px",
-    background: "#E7EBF0"
+    lineHeight: "32px"
     // fontSmoothing: "antialiased"
   },
   resultsContainer: {
@@ -109,12 +109,12 @@ const useStyles = createUseStyles({
     fontStyle: "italic",
     color: "#C35302"
   }
-});
+}));
 
 const ProjectSummary = props => {
   const classes = useStyles();
   const theme = useTheme();
-  const { rules } = props;
+  const { rules, isLevel0 } = props;
 
   const parkingRequired = getRule(rules, "PARK_REQUIREMENT");
   const parkingProvided = getRule(rules, "PARK_SPACES");
@@ -175,7 +175,7 @@ const ProjectSummary = props => {
   return (
     <div className={clsx(classes.reviewPage, classes.projectSummary)}>
       <h1 style={{ ...theme.typography.heading1, margin: 0, padding: 0 }}>
-        TDM Calculation Summary
+        TDM Plan Calculation Summary
       </h1>
 
       {!loading ? (
@@ -185,22 +185,32 @@ const ProjectSummary = props => {
               className={clsx("space-between", classes.categoryHeaderContainer)}
             >
               <span className={classes.categoryHeader}>
-                RESULTS FOR PROJECT: {projectName.value}
+                RESULTS FOR TDM PLAN: {projectName.value}
               </span>
             </div>
-            <div className={clsx("space-between", classes.resultsContainer)}>
-              <Result
-                rule={earnedPoints}
-                borderStyle={earnedPointsBorderStyle}
-                valueTestId={"summary-earned-points-value"}
-              />
-              <Result
-                rule={targetPoints}
-                borderStyle={classes.normalBorder}
-                valueTestId={"summary-target-points-value"}
-              />
-            </div>
-            <PointsEarnedMessage targetPointsReached={targetPointsReached} />
+            {isLevel0 ? (
+              <Level0Page />
+            ) : (
+              <>
+                <div
+                  className={clsx("space-between", classes.resultsContainer)}
+                >
+                  <Result
+                    rule={earnedPoints}
+                    borderStyle={earnedPointsBorderStyle}
+                    valueTestId={"summary-earned-points-value"}
+                  />
+                  <Result
+                    rule={targetPoints}
+                    borderStyle={classes.normalBorder}
+                    valueTestId={"summary-target-points-value"}
+                  />
+                </div>
+                <PointsEarnedMessage
+                  targetPointsReached={targetPointsReached}
+                />
+              </>
+            )}
           </div>
 
           {rules ? <ProjectInfoContainer rules={rules} /> : null}
@@ -208,7 +218,9 @@ const ProjectSummary = props => {
             <div
               className={clsx("space-between", classes.categoryHeaderContainer)}
             >
-              <span className={classes.categoryHeader}>PROJECT DETAILS</span>
+              <span className={classes.categoryHeader}>
+                DEVELOPMENT PROJECT DETAILS
+              </span>
             </div>
             <div className={classes.measuresContainer}>
               <ProjectDetail
@@ -309,7 +321,8 @@ const ProjectSummary = props => {
   );
 };
 ProjectSummary.propTypes = {
-  rules: PropTypes.array.isRequired
+  rules: PropTypes.array.isRequired,
+  isLevel0: PropTypes.bool.isRequired
 };
 
 export default ProjectSummary;

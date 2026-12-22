@@ -3,9 +3,20 @@
 # Edit at https://www.gitignore.io/?templates=vim,linux,macos,windows,visualstudiocode,python
 
 
+# vscode
+.devcontainer
+# vscode MSSQL Extension queries files on dev local host
+dev.queries
+
+# claude
+.claude
+AGENTS.md
+
 # Custom ignores
 cypress/screenshots
 cypress/videos
+server/report.json
+server/report.html
 **/db_table_csv/*.csv
 
 ### Linux ###

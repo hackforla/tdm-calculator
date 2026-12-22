@@ -1,6 +1,6 @@
 import React, { forwardRef } from "react";
 import PropTypes from "prop-types";
-import { createUseStyles } from "react-jss";
+import { createUseStyles, useTheme } from "react-jss";
 import clsx from "clsx";
 import {
   numberWithCommas,
@@ -12,15 +12,18 @@ import MeasureSelected from "../ProjectWizard/WizardPages/ProjectSummary/Measure
 import LandUses from "../ProjectWizard/WizardPages/ProjectSummary/LandUses";
 import ProjectInfo from "../ProjectWizard/WizardPages/ProjectSummary/ProjectInfo";
 import ProjectInfoList from "../ProjectWizard/WizardPages/ProjectSummary/ProjectInfoList";
+import Level0Page from "../ProjectWizard/WizardPages/Level0Page";
 import PdfResult from "./PdfResult";
 import PdfFooter from "./PdfFooter";
 import logo from "../../images/ladot.png";
+import { formatId } from "helpers/util";
 
-const useStyles = createUseStyles({
+const useStyles = createUseStyles(theme => ({
   Pdf: {
     margin: "1em !important",
     padding: "0 !important",
-    overflow: "hidden"
+    overflow: "hidden",
+    color: theme.colorPrintBlack
   },
   rule: {
     display: "flex",
@@ -64,7 +67,6 @@ const useStyles = createUseStyles({
   earnedPoints: {
     fontWeight: "600",
     fontSize: "14px",
-    color: "#000000",
     paddingTop: "5px",
     alignItems: "baseline",
     width: "50%",
@@ -81,13 +83,13 @@ const useStyles = createUseStyles({
     height: "1.5em",
     marginBottom: "-.25em",
     padding: 0,
-    backgroundColor: "#FFFFFF"
+    backgroundColor: theme.colorLADOTBlack
   },
   projectInfoDetailsContainer: {
     paddingTop: "20px",
     paddingLeft: "12px",
     display: "grid",
-    gridTemplateColumns: "2.5fr 1fr",
+    gridTemplateColumns: "2fr 1fr",
     gap: "1.1em",
     maxWidth: "100%",
     minHeight: "55px"
@@ -102,7 +104,6 @@ const useStyles = createUseStyles({
     paddingInline: "50px"
   },
   textProjectInfoHeaderAddress: {
-    color: "rgba(15, 41, 64, .5)",
     fontSize: "16px",
     padding: "0 0 0 8px",
     fontFamily: "Calibri",
@@ -120,21 +121,29 @@ const useStyles = createUseStyles({
   projectDescriptionValue: {
     fontSize: "14px",
     marginLeft: "12px",
-    border: "1px solid #E7EBF0"
+    border: `1px solid ${theme.colorMediumGray}`
+  },
+  level0Container: {
+    padding: "0 55px"
   },
   footerSpace: {
-    height: "100px"
+    height: "150px"
   },
   "@media (max-width: 768px)": {
     logoContainer: {
       justifySelf: "start"
     }
+  },
+  projectIdRight: {
+    gridColumn: "2",
+    whiteSpace: "nowrap"
   }
-});
+}));
 
 // eslint-disable-next-line react/display-name
 export const PdfPrint = forwardRef((props, ref) => {
-  const classes = useStyles();
+  const theme = useTheme();
+  const classes = useStyles(theme);
 
   const { rules, project } = props;
 
@@ -154,6 +163,8 @@ export const PdfPrint = forwardRef((props, ref) => {
   const caseNumberPlanning = getRule(rules, "CASE_NO_PLANNING");
   const parcelNumbers = getRule(rules, "APN");
   const versionNumber = getRule(rules, "VERSION_NO");
+  const isProjectLevelZero = level && level.value === 0;
+  const formattedId = project?.id ? formatId(project.id) : null;
 
   const measureRules =
     rules &&
@@ -193,7 +204,7 @@ export const PdfPrint = forwardRef((props, ref) => {
                   src={logo}
                   alt="LA Department of Transportation Logo"
                 />
-                {""} | TDM Calculation Project Summary
+                {""} | TDM Calculation TDM Plan Summary
               </h1>
               <section className={classes.categoryContainer}>
                 <div
@@ -201,26 +212,31 @@ export const PdfPrint = forwardRef((props, ref) => {
                     clsx("space-between", classes.categoryHeaderContainer)
                   ]}
                 >
-                  <span className={classes.categoryHeader}>PROJECT NAME:</span>
+                  <span className={classes.categoryHeader}>TDM PLAN NAME:</span>
                   {projectName && projectName.value ? (
                     <span className={classes.textProjectInfoHeaderAddress}>
                       {projectName.value}
                     </span>
                   ) : null}
                 </div>
+                {isProjectLevelZero && (
+                  <div className={classes.level0Container}>
+                    <Level0Page />
+                  </div>
+                )}
                 <div className={classes.projectInfoDetailsContainer}>
-                  {projectAddress && projectAddress.value && (
+                  {projectAddress && (
                     <ProjectInfo
                       name={projectAddress.name}
                       rule={projectAddress}
                     />
                   )}
-                  {parcelNumbers && parcelNumbers.value ? (
+                  {parcelNumbers && (
                     <ProjectInfoList
                       name={"PARCEL # (AIN)"}
                       rule={parcelNumbers}
                     />
-                  ) : null}
+                  )}
                   {buildingPermit && (
                     <ProjectInfo
                       name={buildingPermit.name}
@@ -244,6 +260,14 @@ export const PdfPrint = forwardRef((props, ref) => {
                       name={caseNumberLADOT.name}
                       rule={caseNumberLADOT}
                     />
+                  )}
+                  {formattedId && (
+                    <div className={classes.projectIdRight}>
+                      <ProjectInfo
+                        name={"TDM Plan ID#"}
+                        rule={{ value: formattedId }}
+                      />
+                    </div>
                   )}
                 </div>
               </section>
@@ -275,7 +299,7 @@ export const PdfPrint = forwardRef((props, ref) => {
                   )}
                 >
                   <span className={classes.categoryHeader}>
-                    PROJECT DETAILS
+                    DEVELOPMENT PROJECT DETAILS
                   </span>
                 </div>
                 <div className={classes.measuresContainer}>
@@ -372,7 +396,7 @@ export const PdfPrint = forwardRef((props, ref) => {
         </tfoot>
       </table>
 
-      <PdfFooter project={project} />
+      <PdfFooter project={project} rules={rules} />
     </div>
   );
 });

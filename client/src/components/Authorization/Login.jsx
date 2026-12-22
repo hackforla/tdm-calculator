@@ -63,12 +63,14 @@ const Login = () => {
         if (projectId) {
           navigate(`/calculation/5/${projectId}`);
         } else if (redirectUrl) {
-          navigate(`/${redirectUrl}`);
+          navigate(`${redirectUrl}`);
         } else {
           navigate("/calculation/1/0");
         }
       } else if (loginResponse.code === "USER_ARCHIVED") {
-        setErrorMsg(`Login Failed - This account has been archived.`);
+        setErrorMsg(
+          `Login Failed - This account has been archived. Please contact ladot.tdm@lacity.org for support.`
+        );
         setSubmitting(false);
       } else if (loginResponse.code === "AUTH_NOT_CONFIRMED") {
         try {
@@ -188,7 +190,7 @@ const Login = () => {
                         navigate("/calculation/1/0");
                       }}
                     >
-                      Continue without saving
+                      Continue as guest
                     </Button>
                   </div>
                   <Button

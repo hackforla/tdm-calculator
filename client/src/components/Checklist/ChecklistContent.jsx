@@ -51,7 +51,7 @@ const ChecklistContent = () => {
         <ul className={classes.bulletIndent}>
           <li>Name</li>
           <li>Address</li>
-          <li>AIN/APN</li>
+          <li>Assessor Parcel Number (APN/AIN)</li>
         </ul>
       </div>
       <div>
@@ -102,7 +102,8 @@ const ChecklistContent = () => {
         Section 12.26 J.3(c) of the{" "}
         <a
           href="https://planning.lacity.org/odocument/bb9114b3-29e3-423f-8b91-027afb242e63/Revised_DRAFT_TDMOrdinance_June2022.pdf"
-          target="external"
+          target="_blank"
+          rel="noopener noreferrer"
         >
           {" "}
           Draft Revised TDM Ordinance{" "}

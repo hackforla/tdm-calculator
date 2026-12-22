@@ -1,5 +1,5 @@
 import React from "react";
-import Quill from "../UI/Quill";
+import { QuillEditor } from "../UI/QuillEditor";
 import { createUseStyles } from "react-jss";
 import PropTypes from "prop-types";
 import { Interweave } from "interweave";
@@ -71,6 +71,8 @@ export const Answer = ({
   const classes = useStyles(admin);
 
   const handleSetFAQ = event => {
+    if (!isEditAnswer) return;
+
     // TODO: the early returns look like hackery.
     // not sure what it's trying to do, but handleSetFAQ is called on blur,
     // which means it's called when opening links in a new tab.
@@ -100,7 +102,7 @@ export const Answer = ({
     <div onBlur={handleSetFAQ} className={classes.answerContainer}>
       {isEditAnswer ? (
         <div style={{ display: "flex", width: "100%" }}>
-          <Quill
+          <QuillEditor
             value={answer}
             placeholder="Answer..."
             onChange={handleAnswerChange}
@@ -132,12 +134,15 @@ Answer.propTypes = {
 
 function TransformExternalLink(node, children) {
   const classes = useStyles();
-  if (node.tagName == "A" && !node.getAttribute("href").startsWith("/")) {
-    node.setAttribute("target", "_blank");
-    node.setAttribute("rel", "noopener noreferrer");
+  const href = node.getAttribute("href") || "";
+  if (
+    node.tagName == "A" &&
+    !href.startsWith("/") &&
+    !href.toLowerCase().startsWith("mailto:")
+  ) {
     return (
       <span>
-        <a href={node.getAttribute("href")} target="external">
+        <a href={href} target="_blank" rel="noopener noreferrer">
           {children}
           <MdLaunch className={classes.externalLinkIcon} />
         </a>

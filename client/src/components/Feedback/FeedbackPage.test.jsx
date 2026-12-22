@@ -1,6 +1,5 @@
-/* eslint-disable jest/no-disabled-tests */
 import React from "react";
-import { BrowserRouter } from "react-router-dom";
+// import { Route } from "react-router-dom";
 import FeedbackPage from "./FeedbackPage";
 import { render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom";
@@ -8,6 +7,7 @@ import ToastContext from "../../contexts/Toast/ToastContext";
 import { ThemeProvider } from "react-jss";
 import { jssTheme } from "../../styles/theme";
 import TdmAuthProvider from "../Layout/TdmAuthProvider";
+import ConfigContext from "../../contexts/ConfigContext";
 
 const add = jest.fn();
 const remove = jest.fn();
@@ -19,8 +19,7 @@ const account = {
 };
 
 describe("FeedbackPage", () => {
-  let nameTextBox;
-  let emailTextBox;
+  let subjectTextBox;
   let commentTextBox;
   let forwardToWebTeamCheckBox;
   let submitButton;
@@ -32,28 +31,26 @@ describe("FeedbackPage", () => {
   beforeAll(() => {
     render(
       <ThemeProvider theme={jssTheme}>
-        <BrowserRouter>
+        <ConfigContext.Provider value={{ CURRENT_CALCULATION_ID: 1 }}>
           <TdmAuthProvider>
             <ToastContext.Provider value={{ add, remove }}>
               <FeedbackPage account={account} />
             </ToastContext.Provider>
           </TdmAuthProvider>
-        </BrowserRouter>
+        </ConfigContext.Provider>
       </ThemeProvider>
     );
 
-    nameTextBox = screen.getByLabelText(/^Name/i);
-    emailTextBox = screen.getByLabelText(/^Email Address/);
-    commentTextBox = screen.getByLabelText(/^Would you like your comment/i);
-    forwardToWebTeamCheckBox = screen.getByLabelText(
-      /^Would you like your comment/i
-    );
-    submitButton = screen.getByText(/^Submit/);
+    subjectTextBox = screen.getByRole("textbox", { name: /^Subject/i });
+    commentTextBox = screen.getByRole("textbox", { name: /^Comment/i });
+    forwardToWebTeamCheckBox = screen.getByRole("checkbox", {
+      name: /Also send my comment to the web team/i
+    });
+    submitButton = screen.getByRole("button", { name: /^Submit/ });
   });
 
   it("has fields for Feedback form", async () => {
-    expect(nameTextBox).toBeVisible();
-    expect(emailTextBox).toBeVisible();
+    expect(subjectTextBox).toBeVisible();
     expect(commentTextBox).toBeVisible();
     expect(forwardToWebTeamCheckBox).toBeVisible();
     expect(submitButton).toBeVisible();

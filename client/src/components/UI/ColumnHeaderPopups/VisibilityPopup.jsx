@@ -1,0 +1,141 @@
+import React, { useState } from "react";
+import PropTypes from "prop-types";
+import Button from "../../Button/Button";
+import RadioButton from "../RadioButton";
+import CloseBox from "../CloseBox";
+import { createUseStyles, useTheme } from "react-jss";
+
+const useStyles = createUseStyles(() => ({
+  container: {
+    display: "flex",
+    flexDirection: "column"
+  },
+  closeBox: {
+    position: "absolute",
+    top: "0",
+    right: "0"
+  }
+}));
+
+const VisibilityPopup = ({
+  close,
+  header,
+  criteria,
+  setCriteria,
+  order,
+  orderBy,
+  setSort,
+  setCheckedProjectIds,
+  setSelectAllChecked
+}) => {
+  const theme = useTheme();
+  const classes = useStyles(theme);
+
+  const [newOrder, setNewOrder] = useState(
+    header.id !== orderBy ? null : order
+  );
+
+  const [visibilitySetting, setVisibilitySetting] = useState(
+    criteria.visibility
+  );
+
+  const setDefault = () => {
+    setVisibilitySetting("visible");
+    setCriteria({
+      ...criteria,
+      visibility: "visible"
+    });
+    if (setCheckedProjectIds) setCheckedProjectIds([]);
+    if (setSelectAllChecked) setSelectAllChecked(false);
+  };
+
+  const applyChanges = () => {
+    setCriteria({
+      ...criteria,
+      visibility: visibilitySetting
+    });
+    setSort(header.id, newOrder);
+
+    setCheckedProjectIds([]);
+    setSelectAllChecked(false);
+    close();
+  };
+
+  return (
+    <div className={classes.container}>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "flex-end"
+        }}
+      >
+        <CloseBox
+          onClick={close}
+          aria-label="Close popup"
+          className={classes.closeBox}
+        />
+      </div>
+      <div style={{ display: "flex", flexDirection: "column" }}>
+        {/* If there is a dateHidden, property value is 1 */}
+        <RadioButton
+          label="Sort Visible First"
+          value="asc"
+          checked={newOrder === "asc"}
+          onChange={() => setNewOrder("asc")}
+        />
+        <RadioButton
+          label="Sort Hidden First"
+          value="desc"
+          checked={newOrder === "desc"}
+          onChange={() => setNewOrder("desc")}
+        />
+        <hr style={{ width: "100%" }} />
+      </div>
+      <div style={{ display: "flex", flexDirection: "column" }}>
+        {/* If there is a dateSnapshotted (i.e., project is snapshot), property value is 1 */}
+        <RadioButton
+          label="Visible"
+          value="visible"
+          checked={visibilitySetting == "visible"}
+          onChange={() => setVisibilitySetting("visible")}
+        />
+        <RadioButton
+          label="Hidden"
+          value="hidden"
+          checked={visibilitySetting === "hidden"}
+          onChange={() => setVisibilitySetting("hidden")}
+        />
+        <RadioButton
+          label="All"
+          value="all"
+          checked={visibilitySetting === "all"}
+          onChange={() => setVisibilitySetting("all")}
+        />
+      </div>
+
+      <hr style={{ width: "100%" }} />
+      <div style={{ display: "flex" }}>
+        <Button onClick={setDefault} variant="secondary">
+          Reset
+        </Button>
+        <Button onClick={applyChanges} variant="primary">
+          Apply
+        </Button>
+      </div>
+    </div>
+  );
+};
+
+VisibilityPopup.propTypes = {
+  close: PropTypes.func,
+  header: PropTypes.any,
+  criteria: PropTypes.any,
+  setCriteria: PropTypes.func,
+  order: PropTypes.string,
+  orderBy: PropTypes.string,
+  setSort: PropTypes.func,
+  setCheckedProjectIds: PropTypes.func,
+  setSelectAllChecked: PropTypes.func
+};
+
+export default VisibilityPopup;

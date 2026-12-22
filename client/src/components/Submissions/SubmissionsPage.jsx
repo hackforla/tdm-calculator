@@ -1,30 +1,33 @@
-import React, { useState, useEffect, useContext } from "react";
+import React, { useContext, useEffect } from "react";
 import PropTypes from "prop-types";
-import { createUseStyles, useTheme } from "react-jss";
-import UserContext from "../../contexts/UserContext";
-import { ascCompareBy, filter } from "./SubmissionUtil";
+import { useTheme } from "react-jss";
 import { Link } from "react-router-dom";
-import { MdOutlineSearch, MdCheck } from "react-icons/md";
-import Pagination from "../UI/Pagination";
+import { MdOutlineSearchOff } from "react-icons/md";
+import UserContext from "../../contexts/UserContext";
+import CalculationsContext from "../../contexts/CalculationsContext";
+import { COLUMNS } from "../Projects/projectColumns";
+import TableSearchField from "../UI/TableSearchField";
 import ContentContainerNoSidebar from "../Layout/ContentContainerNoSidebar";
-import * as projectService from "../../services/project.service";
-import { formatDate, formatId } from "../../helpers/util";
-
-import UniversalSelect from "../UI/UniversalSelect";
-import ProjectTableColumnHeader from "../Projects/ColumnHeaderPopups/ProjectTableColumnHeader";
 import Button from "../Button/Button";
-import useSessionStorage from "../../hooks/useSessionStorage";
+import useGridData from "../UI/Grid/useGridData";
+import useGrid from "../UI/Grid/useGrid";
+import GridColumnHeaders from "../UI/Grid/GridColumnHeaders";
+import GridPagination from "../UI/Grid/GridPagination";
+import * as projectService from "../../services/project.service";
+import { formatId } from "../../helpers/util";
 import {
   SUBMISSIONS_SORT_CRITERIA_STORAGE_TAG,
   SUBMISSIONS_FILTER_CRITERIA_STORAGE_TAG
 } from "../../helpers/Constants";
-import { Td, TdExpandable } from "../UI/TableData";
+import useSubmissionsPageStyles from "./submissionsPageStyles";
+import SubmissionRow from "./SubmissionRow";
 
-const DEFAULT_SORT_CRITERIA = [{ field: "name", direction: "asc" }];
+const DEFAULT_SORT_CRITERIA = [{ field: "dateStatus", direction: "desc" }];
 const DEFAULT_FILTER_CRITERIA = {
   filterText: "",
   idFormattedList: [],
   nameList: [],
+  projectNameList: [],
   addressList: [],
   projectLevelList: [],
   startDateSubmitted: null,
@@ -42,403 +45,142 @@ const DEFAULT_FILTER_CRITERIA = {
   approvalStatusNameList: [],
   startDateCoO: null,
   endDateCoO: null,
-  startDateSnapshot: null,
-  endDateSnapshot: null,
+  startDateSnapshotted: null,
+  endDateSnapshotted: null,
   adminNotesList: [],
   startDateModifiedAdmin: null,
   endDateModifiedAdmin: null,
-  onHold: null
+  onHold: null,
+  calculationIdList: []
 };
 
-const useStyles = createUseStyles(theme => ({
-  filter: {
-    overflow: "hidden",
-    flexBasis: "18rem",
-    flexShrink: 0,
-    flexGrow: 0,
-    transition: "flex-basis 1s ease-in-out"
-  },
-  filterCollapsed: {
-    overflow: "hidden",
-    flexBasis: "1%",
-    flexShrink: 0,
-    flexGrow: 0,
-    transition: "flex-basis 0.5s ease-in-out"
-  },
-  pageTitle: {
-    marginTop: 0,
-    marginBottom: "0rem"
-  },
-  subheading: {
-    ...theme.typography.subHeading,
-    // width: "100%",
-    lineHeight: "1.2rem",
-    marginTop: "0rem",
-    marginBottom: "0rem"
-  },
-  searchBarWrapper: {
-    position: "relative",
-    alignSelf: "center"
-  },
-  searchBar: {
-    maxWidth: "100%",
-    width: "27rem",
-    padding: "12px 12px 12px 48px"
-    // marginRight: "0.5rem"
-  },
-  searchIcon: {
-    position: "absolute",
-    left: "14px",
-    top: "10px",
-    height: "28px",
-    width: "28px"
-  },
-  tableAdmin: {
-    minWidth: "135rem",
-    width: "100%",
-    tableLayout: "fixed"
-  },
-  table: {
-    minWidth: "110rem",
-    width: "100%",
-    tableLayout: "fixed"
-  },
-  tr: {
-    margin: "0.5em"
-  },
-  thead: {
-    position: "sticky",
-    top: 0,
-    zIndex: 1,
-    fontWeight: "bold",
-    backgroundColor: "#002E6D",
-    color: "white",
-    "& td": {
-      padding: "12px"
-    }
-  },
-  theadLabel: {
-    cursor: "pointer"
-  },
-  labelSpan: {
-    display: "inline-flex" // fix arrow
-  },
-  sortArrow: {
-    marginLeft: "8px",
-    verticalAlign: "baseline"
-  },
-  tbody: {
-    background: "#F9FAFB",
-    "& tr": {
-      borderBottom: "1px solid #E7EBF0"
-    },
-    "& tr td": {
-      padding: "12px",
-      verticalAlign: "top"
-    },
-    "& tr:hover": {
-      background: "#B2C0D3"
-    }
-  },
-  tdNoSavedProjects: {
-    textAlign: "center"
-  },
-  tableContainer: {
-    overflow: "auto", // changed to allow Universal Select to show above the page container when expanded
-    width: "calc(100vw - 20px)",
-    margin: "0px 1rem",
-    height: "calc(100vh - 175px - 11.34em)"
-  },
-  fixTableHead: {
-    overflowY: "auto",
-    height: "4em"
-  },
-  pageContainer: {
-    display: "flex",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  dropContent: {
-    borderRadius: "4px",
-    width: "60px",
-    textAlign: "center"
-  },
-  optionItems: {
-    backgroundColor: "white",
-    "&:hover": {
-      backgroundColor: "silver"
-    }
-  },
-  itemsPerPage: {
-    marginLeft: "5px"
-  }
-}));
+// The table's columns, in display order. SubmissionRow renders a cell for
+// each column.
+const SUBMISSIONS_COLUMNS = [
+  COLUMNS.id,
+  COLUMNS.name,
+  COLUMNS.projectName,
+  COLUMNS.address,
+  COLUMNS.alternative,
+  COLUMNS.dateCreated,
+  COLUMNS.dateModified,
+  COLUMNS.dateSubmitted,
+  COLUMNS.dateStatus,
+  COLUMNS.projectLevel,
+  COLUMNS.droName,
+  COLUMNS.assignee,
+  COLUMNS.dateAssigned,
+  COLUMNS.invoiceStatusName,
+  COLUMNS.dateInvoicePaid,
+  COLUMNS.onHold,
+  COLUMNS.approvalStatusName,
+  COLUMNS.dateCoO,
+  COLUMNS.calculationId,
+  COLUMNS.contextMenu
+];
+
+// The columns searched by the search box.
+const FULL_TEXT_HEADERS = ["name", "projectName", "address", "alternative"];
+
+const fullName = (lastName, firstName) =>
+  lastName ? `${lastName}, ${firstName}` : "";
+
+const fetchSubmissions = async () =>
+  (await projectService.getSubmissions()).data;
+
+// Adds the display fields the table shows, filters and sorts by.
+const toSubmissionRow = d => ({
+  ...d,
+  author: fullName(d.authorLastName, d.authorFirstName),
+  assignee: fullName(d.assignedLastName, d.assignedFirstName),
+  statuser: fullName(d.statuserLastName, d.statuserFirstName),
+  droName: d.droName || "-",
+  idFormatted: formatId(d.id),
+  alternative: JSON.parse(d.formInputs).VERSION_NO || ""
+});
 
 const SubmissionsPage = ({ contentContainerRef }) => {
   const theme = useTheme();
-  const classes = useStyles(theme);
+  const classes = useSubmissionsPageStyles(theme);
   const userContext = useContext(UserContext);
-  const [projects, setProjects] = useState([]);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [perPage, setPerPage] = useState(10);
-  const projectsPerPage = perPage;
-  const [sessionFilterCriteria, setSessionFilterCriteria] = useSessionStorage(
-    SUBMISSIONS_FILTER_CRITERIA_STORAGE_TAG,
-    DEFAULT_FILTER_CRITERIA
+  const calculations = useContext(CalculationsContext);
+  const loggedInUserName = `${userContext?.account?.lastName}, ${userContext?.account?.firstName}`;
+
+  const { rows: projects, status } = useGridData(
+    fetchSubmissions,
+    toSubmissionRow
   );
-  const [sessionSortCriteria, setSessionSortCriteria] = useSessionStorage(
-    SUBMISSIONS_SORT_CRITERIA_STORAGE_TAG,
-    DEFAULT_SORT_CRITERIA
-  );
+  const grid = useGrid({
+    rows: projects,
+    columns: SUBMISSIONS_COLUMNS,
+    calculations,
+    fullTextHeaders: FULL_TEXT_HEADERS,
+    defaultFilterCriteria: DEFAULT_FILTER_CRITERIA,
+    defaultSortCriteria: DEFAULT_SORT_CRITERIA,
+    filterStorageKey: SUBMISSIONS_FILTER_CRITERIA_STORAGE_TAG,
+    sortStorageKey: SUBMISSIONS_SORT_CRITERIA_STORAGE_TAG
+  });
+  const { sortedRows, currentRows } = grid;
 
   useEffect(() => {
-    async function fetchData() {
-      const response = await projectService.getSubmissions();
-      const projects = response.data.map(d => {
-        return {
-          ...d,
-          author: d.authorLastName
-            ? `${d.authorLastName}, ${d.authorFirstName}`
-            : "",
-          assignee: d.assignedLastName
-            ? `${d.assignedLastName}, ${d.assignedFirstName}`
-            : "",
-          statuser: d.statuserLastName
-            ? `${d.statuserLastName}, ${d.statuserFirstName}`
-            : "",
-          droName: d.droName || "-",
-          idFormatted: formatId(d.id)
-        };
-      });
-      setProjects(projects);
-    }
-    fetchData();
-  }, [setProjects]);
+    // prevent page level scrolling, because the table is scrollable
+    document.body.style.overflowX = "hidden";
+  }, []);
 
-  const formatDatesFromCookieStrigify = sessionFilterCriteria => {
-    const newFilterCriteria = { ...sessionFilterCriteria };
-    const dateProperties = [
-      "startDateSubmitted",
-      "endDateSubmitted",
-      "startDateStatus",
-      "endDateStatus",
-      "startDateAssigned",
-      "endDateAssigned",
-      "startDateInvoicePaid",
-      "endDateInvoicePaid",
-      "startDateCoO",
-      "endDateCoO",
-      "startDateSnapshotted",
-      "endDateSnapshotted",
-      "startDateModifiedAdmin",
-      "endDateModifiedAdmin"
-    ];
-    dateProperties.forEach(dateProp => {
-      if (sessionFilterCriteria[dateProp] !== null) {
-        newFilterCriteria[dateProp] = new Date(sessionFilterCriteria[dateProp]);
+  // A successful fetch that returned nothing: the account has no submissions.
+  const hasNoSubmissions = status === "success" && projects.length === 0;
+  // There are submissions, but the search and filters hide all of them.
+  const hasNoMatchingSubmissions =
+    status === "success" && projects.length > 0 && sortedRows.length === 0;
+
+  const table = (
+    <table
+      className={
+        userContext.account?.isAdmin ? classes.tableAdmin : classes.table
       }
-    });
-    return newFilterCriteria;
-  };
-
-  const [sortCriteria, setSortCriteria] = useState(sessionSortCriteria);
-  const [filterCriteria, setFilterCriteria] = useState(
-    formatDatesFromCookieStrigify(sessionFilterCriteria)
+    >
+      <GridColumnHeaders
+        columns={SUBMISSIONS_COLUMNS}
+        rows={projects}
+        grid={grid}
+        calculations={calculations}
+        theadClassName={classes.thead}
+        trClassName={classes.tr}
+        thClassName={classes.stickyTh}
+      />
+      <tbody className={classes.tbody}>
+        {currentRows.map(project => (
+          <SubmissionRow
+            key={project.id}
+            project={project}
+            calculations={calculations}
+            loggedInUserName={loggedInUserName}
+          />
+        ))}
+      </tbody>
+    </table>
   );
-
-  const perPageOptions = [
-    { value: projects.length.toString(), label: "All" },
-    { value: "100", label: "100" },
-    { value: "50", label: "50" },
-    { value: "25", label: "25" },
-    { value: "10", label: "10" }
-  ];
-
-  const handlePerPageChange = newPerPage => {
-    setPerPage(newPerPage);
-    const newHighestPage = Math.ceil(sortedProjects.length / newPerPage);
-
-    if (currentPage > newHighestPage) {
-      setCurrentPage(1);
-    }
-  };
-
-  const paginate = pageNumber => {
-    const newHighestPage = Math.ceil(sortedProjects.length / perPage);
-    if (typeof pageNumber === "number") {
-      setCurrentPage(pageNumber);
-    } else if (pageNumber === "left" && currentPage !== 1) {
-      setCurrentPage(currentPage - 1);
-    } else if (pageNumber === "right" && currentPage < newHighestPage) {
-      setCurrentPage(currentPage + 1);
-    }
-  };
-
-  const getComparator = (order, orderBy) => {
-    return order === "asc"
-      ? (a, b) => ascCompareBy(a, b, orderBy)
-      : (a, b) => -ascCompareBy(a, b, orderBy);
-  };
-
-  const setSort = (orderBy, order, isStatus = false) => {
-    // If already sorted by the orderBy field, remove that entry from the
-    // sort array first
-    let newSortCriteria = [];
-    if (isStatus) {
-      newSortCriteria = sortCriteria.filter(
-        c => c.field != "dateSnapshotted" && c.field != "dateTrashed"
-      );
-      newSortCriteria.push({ field: "dateTrashed", direction: order });
-      newSortCriteria.push({ field: "dateSnapshotted", direction: order });
-    } else {
-      newSortCriteria = sortCriteria.filter(c => c.field != orderBy);
-      newSortCriteria.push({ field: orderBy, direction: order });
-    }
-
-    // save to local storagr
-    setSessionSortCriteria(newSortCriteria);
-    // and update the sortCriteria state.
-    setSortCriteria(newSortCriteria);
-  };
-
-  const setFilter = newFilterCriteria => {
-    setSessionFilterCriteria(newFilterCriteria);
-    setFilterCriteria(newFilterCriteria);
-    setCurrentPage(1);
-  };
-
-  const handleFilterTextChange = text => {
-    setFilterCriteria(crit => {
-      return { ...crit, filterText: text };
-    });
-    setCurrentPage(1);
-  };
-
-  const resetFiltersSort = () => {
-    setFilter(DEFAULT_FILTER_CRITERIA);
-    setSortCriteria(DEFAULT_SORT_CRITERIA);
-  };
-
-  const headerData = [
-    {
-      id: "idFormatted",
-      label: "ID",
-      popupType: "string",
-      colWidth: "116px"
-    },
-    {
-      id: "name",
-      label: "Project Name",
-      popupType: "string",
-      colWidth: "206px"
-    },
-    {
-      id: "address",
-      label: "Address",
-      popupType: "string",
-      colWidth: "250px"
-    },
-    {
-      id: "dateSubmitted",
-      label: "Date Submitted",
-      popupType: "datetime",
-      startDatePropertyName: "startDateSubmitted",
-      endDatePropertyName: "endDateSubmitted",
-      colWidth: "160px"
-    },
-    {
-      id: "dateStatus",
-      label: "Status Updated",
-      popupType: "datetime",
-      startDatePropertyName: "startDateStatus",
-      endDatePropertyName: "endDateStatus",
-      colWidth: "160px"
-    },
-    {
-      id: "projectLevel",
-      label: "Level",
-      popupType: "number",
-      colWidth: "96px"
-    },
-    { id: "droName", label: "DRO", popupType: "stringList", colWidth: "160px" },
-    {
-      id: "assignee",
-      label: "Staff Assigned",
-      popupType: "string",
-      colWidth: "224px"
-    },
-    {
-      id: "dateAssigned",
-      label: "Assigned Date",
-      popupType: "datetime",
-      startDatePropertyName: "startDateAssigned",
-      endDatePropertyName: "endDateAssigned",
-      colWidth: "160px"
-    },
-    {
-      id: "invoiceStatusName",
-      label: "Invoice Status",
-      popupType: "stringList",
-      colWidth: "160px"
-    },
-    {
-      id: "dateInvoicePaid",
-      label: "Invoice Paid Date",
-      popupType: "datetime",
-      startDatePropertyName: "startDateInvoicePaid",
-      endDatePropertyName: "endDateInvoicePaid",
-      colWidth: "160px"
-    },
-    { id: "onHold", label: "On Hold", popupType: "boolean", colWidth: "113px" },
-    {
-      id: "approvalStatusName",
-      label: "Approval Status",
-      popupType: "stringList",
-      colWidth: "240px"
-    },
-    {
-      id: "dateCoO",
-      label: "CofO Date",
-      popupType: "datetime",
-      startDatePropertyName: "startDateCoO",
-      endDatePropertyName: "endDateCoO",
-      colWidth: "160px"
-    }
-  ];
-
-  const indexOfLastPost = currentPage * projectsPerPage;
-  const indexOfFirstPost = indexOfLastPost - projectsPerPage;
-  let sortedProjects = projects.filter(p => filter(p, filterCriteria));
-  for (let i = 0; i < sortCriteria.length; i++) {
-    sortedProjects.sort(
-      getComparator(sortCriteria[i].direction, sortCriteria[i].field)
-    );
-  }
-  const currentProjects = sortedProjects.slice(
-    indexOfFirstPost,
-    indexOfLastPost
-  );
-
-  document.body.style.overflowX = "hidden"; // prevent page level scrolling, because the table is scrollable
 
   return (
     <ContentContainerNoSidebar contentContainerRef={contentContainerRef}>
       <h1 className={classes.pageTitle}>Submissions</h1>
-      <h2 className={classes.subheading}>
-        These snapshots have been submitted to LADOT for review.
-      </h2>
-      <h2 className={classes.subheading}>
-        For more advanced filtering, go to <a href="/projects">My Projects</a>.
-      </h2>
-      <h2 className={classes.subheading}>
-        To submit a snapshot, go to <a href="/projects">My Projects</a> or page
-        5 of your project.
+      <h2
+        className={
+          hasNoSubmissions
+            ? `${classes.subheading} ${classes.subheadingTrueEmpty}`
+            : classes.subheading
+        }
+      >
+        Snapshots that have been submitted to LADOT for review appear on this
+        page.
       </h2>
       <div
         style={{
           display: "flex",
-          flexDirection: "row"
+          flexDirection: "row",
+          flex: "1 1 auto",
+          width: "100%",
+          minHeight: 0
         }}
       >
         <div
@@ -450,9 +192,9 @@ const SubmissionsPage = ({ contentContainerRef }) => {
         >
           <div
             style={{
-              display: "flex",
+              display: projects.length > 0 ? "flex" : "none",
               flexDirection: "row",
-              justifyContent: "space-between",
+              justifyContent: "flex-start",
               width: "100vw"
             }}
           >
@@ -474,144 +216,80 @@ const SubmissionsPage = ({ contentContainerRef }) => {
                 flexBasis: "33%"
               }}
             >
-              <div className={classes.searchBarWrapper}>
-                <input
-                  className={classes.searchBar}
-                  type="search"
-                  id="filterText"
-                  name="filterText"
-                  placeholder="Search by Name; Address; Description; Alt#"
-                  value={filterCriteria.filterText}
-                  onChange={e => handleFilterTextChange(e.target.value)}
-                />
-                <MdOutlineSearch className={classes.searchIcon} />
-              </div>
+              <TableSearchField
+                id="filterText"
+                label="Search submissions"
+                placeholder="Search by TDM Plan Name, Development Project Name, Address, Alternative #"
+                value={grid.filterCriteria.filterText}
+                onChange={e => grid.setFilterText(e.target.value)}
+                width="38rem"
+                className={classes.searchBarWrapper}
+              />
             </div>
 
-            <div
-              style={{
-                paddingRight: "1rem",
-                display: "flex",
-                justifyContent: "flex-end",
-                flexBasis: "33%"
-              }}
-            >
+            <div>
               <Button
-                onClick={resetFiltersSort}
+                onClick={grid.resetFiltersSort}
                 isDisplayed={true}
                 variant="tertiary"
+                disabled={grid.isFilterSortUnchanged}
               >
-                RESET FILTERS/SORT
+                RESET SEARCH / FILTER / SORT
               </Button>
             </div>
           </div>
           <div>
-            <div className={classes.tableContainer}>
-              <table
-                className={
-                  userContext.account?.isAdmin
-                    ? classes.tableAdmin
-                    : classes.table
-                }
-              >
-                <colgroup>
-                  {headerData.map(h => (
-                    <col key={h.id} width={h.colWidth} />
-                  ))}
-                </colgroup>
-                <thead className={classes.thead}>
-                  <tr className={classes.tr}>
-                    {headerData.map(header => {
-                      return (
-                        <td key={header.id}>
-                          <th className={classes.stickyTh}>
-                            <ProjectTableColumnHeader
-                              projects={projects}
-                              filter={filter}
-                              header={header}
-                              criteria={filterCriteria}
-                              setCriteria={setFilter}
-                              setSort={setSort}
-                              orderBy={
-                                sortCriteria[sortCriteria.length - 1].field
-                              }
-                              order={
-                                sortCriteria[sortCriteria.length - 1].direction
-                              }
-                              setCheckedProjectIds={null}
-                              setSelectAllChecked={null}
-                              droOptions={null}
-                            />
-                          </th>
-                        </td>
-                      );
-                    })}
-                  </tr>
-                </thead>
-                <tbody className={classes.tbody}>
-                  {currentProjects.length ? (
-                    currentProjects.map(project => (
-                      <tr
-                        key={project.id}
-                        style={{
-                          background: project.dateTrashed ? "#ffdcdc" : ""
-                        }}
-                      >
-                        <Td align="right">{formatId(project.id)}</Td>
-                        <TdExpandable>
-                          <Link to={`/calculation/1/${project.id}`}>
-                            {project.name}
-                          </Link>
-                        </TdExpandable>
-                        <TdExpandable>{project.address}</TdExpandable>
-                        <Td>{formatDate(project.dateSubmitted)}</Td>
-                        <Td>{formatDate(project.dateStatus)}</Td>
-                        <Td align="center">{project.projectLevel}</Td>
-                        <Td>{project.droName}</Td>
-                        <TdExpandable>{project.assignee}</TdExpandable>
-                        <Td>{formatDate(project.dateAssigned)}</Td>
-                        <Td>{project.invoiceStatusName}</Td>
-                        <Td>{formatDate(project.dateInvoicePaid)}</Td>
-                        <Td align="center">
-                          {project.onHold ? <MdCheck /> : ""}
-                        </Td>
-                        <Td>{project.approvalStatusName}</Td>
-                        <Td>{formatDate(project.dateCoO)}</Td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan={9} className={classes.tdNoSavedProjects}>
-                        No Saved Projects
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
+            <div
+              className={
+                hasNoMatchingSubmissions
+                  ? `${classes.tableContainer} ${classes.tableContainerNoMatch}`
+                  : hasNoSubmissions
+                    ? `${classes.tableContainer} ${classes.tableContainerTrueEmpty}`
+                    : classes.tableContainer
+              }
+            >
+              {hasNoMatchingSubmissions ? (
+                <div className={classes.tableHeaderScroller}>{table}</div>
+              ) : (
+                table
+              )}
+              {hasNoMatchingSubmissions && (
+                <div className={classes.emptyStateRegion}>
+                  <MdOutlineSearchOff
+                    className={classes.emptyStateIcon}
+                    aria-hidden="true"
+                  />
+                  <div
+                    className={`${classes.emptyStatePrimary} ${classes.emptyStateNoMatch}`}
+                  >
+                    No TDM Plans with that search/filter/sort criteria
+                  </div>
+                </div>
+              )}
+              {hasNoSubmissions && (
+                <div className={classes.emptyStateRegion}>
+                  <div className={classes.emptyStatePrimary}>
+                    There are no TDM Plan submissions on this account.
+                  </div>
+                  <div className={classes.emptyStateSupporting}>
+                    Please see &quot;How to Submit a Snapshot?&quot; on the{" "}
+                    <Link to="/faqs">FAQ</Link> to learn how to make a
+                    submission.
+                  </div>
+                </div>
+              )}
             </div>
           </div>
-          <div className={classes.pageContainer}>
-            <Pagination
-              projectsPerPage={projectsPerPage}
-              totalProjects={sortedProjects.length}
-              paginate={paginate}
-              currentPage={currentPage}
-              maxNumOfVisiblePages={5}
+          {status === "success" && (
+            <GridPagination
+              pagination={grid}
+              // An empty account still shows page "1", not "0"
+              totalRows={hasNoSubmissions ? 1 : sortedRows.length}
+              className={classes.paginationFooter}
             />
-            <UniversalSelect
-              value={perPage.toString()}
-              options={perPageOptions}
-              onChange={e => handlePerPageChange(e.target.value)}
-              name="perPage"
-              className={classes.dropContent}
-            />
-            <span className={classes.itemsPerPage}>Items per page</span>
-          </div>
+          )}
         </div>
       </div>
-      {/* <pre>{JSON.stringify(sortCriteria, null, 2)}</pre> */}
-      {/* <pre>{JSON.stringify(filterCriteria, null, 2)}</pre> */}
-      {/* <div>{JSON.stringify(projects, null, 2)}</div> */}
     </ContentContainerNoSidebar>
   );
 };

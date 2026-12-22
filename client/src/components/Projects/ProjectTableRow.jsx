@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useContext } from "react";
+import React, { useState, useEffect, useContext } from "react";
 import { Link } from "react-router-dom";
 import { createUseStyles, useTheme } from "react-jss";
 import PropTypes from "prop-types";
@@ -10,19 +10,23 @@ import {
   MdVisibilityOff,
   MdMoreVert,
   MdAdd,
-  MdOutlineStickyNote2
+  MdOutlineStickyNote2,
+  MdLockOutline
 } from "react-icons/md";
 import { formatDate, formatId } from "../../helpers/util";
-import { useReactToPrint } from "react-to-print";
 import ProjectContextMenu from "./ProjectContextMenu";
+import ProjectSharingStatus from "./ProjectSharingStatus";
 import PdfPrint from "../PdfPrint/PdfPrint";
-import fetchEngineRules from "./fetchEngineRules";
-import * as droService from "../../services/dro.service";
-import UniversalSelect from "../UI/UniversalSelect";
+import useCalculator from "../../hooks/useCalculator";
+import usePrintOnDemand from "../../hooks/usePrintOnDemand";
 import { ENABLE_UPDATE_TOTALS } from "../../helpers/Constants";
 import AdminNotesModal from "../Modals/ActionProjectAdminNotes";
 import WarningModal from "../Modals/WarningAdminNotesUnsavedChanges";
 import { Td, TdExpandable } from "../UI/TableData";
+import DROSelectionModal from "../Modals/DROSelectionModal";
+import ChangeVersionModal from "../Modals/WarningChangeVersion";
+import { useReplaceAriaAttribute } from "hooks/useReplaceAriaAttribute";
+import CalculationsContext from "../../contexts/CalculationsContext";
 
 const useStyles = createUseStyles(theme => ({
   actionIcons: {
@@ -168,13 +172,20 @@ const ProjectTableRow = ({
   droOptions,
   onDroChange,
   onAdminNoteUpdate,
-  isActiveProjectsTab
+  isActiveProjectsTab,
+  handleProjectUpdate,
+  idx,
+  // rawRules,
+  setTargetNotReachedModalOpen,
+  isSubmittingSnapshot
 }) => {
   const theme = useTheme();
   const classes = useStyles(theme);
   const userContext = useContext(UserContext);
+
   const loginId = userContext?.account?.id;
   const isAdmin = userContext?.account?.isAdmin || false;
+  const [calculate] = useCalculator();
   const {
     showWarningModal,
     setShowWarningModal,
@@ -193,47 +204,92 @@ const ProjectTableRow = ({
   } = useAdminNotesModal(project, onAdminNoteUpdate);
 
   const formInputs = JSON.parse(project.formInputs);
-  const printRef = useRef();
   const [projectRules, setProjectRules] = useState(null);
   const [selectedDro, setSelectedDro] = useState(project.droId || "");
-  const [droName, setDroName] = useState("N/A");
+  const [committedDro, setCommittedDro] = useState(project.droId || "");
+  const [DROSelectionModalOpen, setDROSelectionModalOpen] = useState(false);
+  const [changeVersionModalOpen, setChangeVersionModalOpen] = useState(false);
+  const calculations = useContext(CalculationsContext);
+  const loggedInUserName = `${userContext?.account?.lastName}, ${userContext?.account?.firstName}`;
+  const name = `${project.lastName}, ${project.firstName}`;
+  const isProjectNameAndUserName = name === loggedInUserName;
+  const projectFirstNameLabel = isProjectNameAndUserName
+    ? project.firstName + " (Me)"
+    : project.firstName;
 
-  // Download and process rules for PDF rendering
+  const isDroCommitted = () => {
+    return committedDro ? true : false;
+  };
+
   useEffect(() => {
-    const fetchRules = async () => {
-      const result = await fetchEngineRules(project);
-      setProjectRules(result);
+    const fetchCalculatedRules = async () => {
+      try {
+        const calculatedRules = await calculate(project);
+        setProjectRules(calculatedRules);
+      } catch (error) {
+        console.error("Error calculating rules for project:", error);
+      }
     };
 
-    fetchRules()
-      // TODO: do we have better reporting than this?
-      .catch(console.error);
+    fetchCalculatedRules();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [project]);
 
   useEffect(() => {
-    if (!isAdmin && project.droId) {
-      const fetchDroById = async () => {
-        try {
-          const response = await droService.getById(project.droId);
-          setDroName(response.data.name || "N/A");
-        } catch (error) {
-          console.error("Error fetching DRO by ID", error);
-          setDroName("N/A");
-        }
-      };
-      fetchDroById();
-    }
-  }, [isAdmin, project.droId]);
-
-  useEffect(() => {
     setSelectedDro(project.droId || "");
-  }, [project.droId]);
+  }, [project.droId, droOptions]);
 
-  const handlePrintPdf = useReactToPrint({
-    content: () => printRef.current,
-    bodyClass: "printContainer",
-    pageStyle: ".printContainer {overflow: hidden;}"
-  });
+  const handleConfirmButtonClick = () => {
+    if (isSubmittingSnapshot.current) {
+      handleDROSelection("ok");
+      handleSubmitModalOpen(project);
+    } else {
+      handleDROSelection("ok");
+    }
+  };
+
+  const handleDROSelectionModalOpen = () => {
+    setDROSelectionModalOpen(true);
+  };
+
+  const handleDROModalOpenWithPreCheck = project => {
+    if (project.earnedPoints >= project.targetPoints) {
+      setDROSelectionModalOpen(true);
+    } else {
+      setTargetNotReachedModalOpen(true);
+    }
+  };
+
+  const handleDROSelectionModalClose = () => {
+    isSubmittingSnapshot.current = false;
+    setSelectedDro(committedDro);
+    setDROSelectionModalOpen(false);
+  };
+
+  const handleDROSelection = action => {
+    if (action === "ok") {
+      setCommittedDro(selectedDro);
+    }
+    setDROSelectionModalOpen(false);
+  };
+
+  const getDroNameById = id => {
+    const dro = droOptions.find(d => String(d.id) === String(id));
+    return dro ? dro.name : "N/A";
+  };
+
+  const {
+    contentRef: printRef,
+    isPrinting,
+    handlePrint: handlePrintPdf
+  } = usePrintOnDemand(
+    {
+      documentTitle: `Project_${project.name}_Report`,
+      bodyClass: "printContainer",
+      pageStyle: ".printContainer {overflow: hidden;}"
+    },
+    !!projectRules
+  );
 
   const fallbackToBlank = value => {
     return value !== "undefined" ? value : "";
@@ -246,18 +302,32 @@ const ProjectTableRow = ({
     return <span>{formatDate(project.dateSubmitted)}</span>;
   };
 
-  const daysUntilPermanentDeletion = () => {
-    const diffDays =
-      (new Date(project.dateTrashed).getTime() +
+  // Trashed plans are permanently deleted 90 days after being trashed.
+  const daysUntilPermanentDeletion = project.dateTrashed
+    ? (new Date(project.dateTrashed).getTime() +
         90 * 24 * 60 * 60 * 1000 -
         Date.now()) /
-      (1000 * 60 * 60 * 24);
-    return diffDays >= 1 ? `${Math.floor(diffDays)} days` : "<1 day";
-  };
+      (1000 * 60 * 60 * 24)
+    : null;
+
+  const elementId = `context-menu-button-${project.id}`;
+  const popupContentId = `popup-content-${elementId}`;
+  useReplaceAriaAttribute({
+    elementId,
+    deps: [projectRules],
+    attrToRemove: "aria-describedby",
+    attrToAdd: "aria-controls",
+    value: popupContentId
+  });
+
   return (
     <tr key={project.id}>
-      <Td align="center">
+      <Td>
+        <label htmlFor={project.id + "-checkbox"} className="sr-only">
+          Select TDM Plan {project.name}
+        </label>
         <input
+          id={project.id + "-checkbox"}
           style={{ height: "15px" }}
           type="checkbox"
           checked={checkedProjectIds.includes(project.id)}
@@ -267,37 +337,53 @@ const ProjectTableRow = ({
       <Td align="center">
         {project.dateHidden ? (
           <MdVisibilityOff
-            alt={`Project Is Hidden`}
-            title={`Project is hidden`}
-            style={{ width: "2em" }}
+            alt={`TDM Plan Is Hidden`}
+            title={`TDM Plan is hidden`}
+            style={{ width: "1em" }}
           />
         ) : (
           <MdVisibility
-            alt={`Project Is Visible`}
-            title={`Project is visible`}
-            style={{ width: "2em" }}
+            alt={`TDM Plan Is Visible`}
+            title={`TDM Plan is visible`}
+            style={{ width: "1em" }}
           />
         )}
       </Td>
       <Td>
-        {project.dateSnapshotted ? "Snapshot" : "Draft"}{" "}
-        {project.dateTrashed ? (
-          <span
-            style={{
-              color: daysUntilPermanentDeletion(project) <= 7 ? "red" : "gray"
-            }}
-          >
-            ({daysUntilPermanentDeletion(project)})
-          </span>
-        ) : null}
+        <span style={{ display: "flex" }}>
+          {project.dateSnapshotted ? "Snapshot" : "Draft"}{" "}
+          {project.dateTrashed ? (
+            <span
+              style={{
+                color: daysUntilPermanentDeletion <= 7 ? "red" : "gray"
+              }}
+            >
+              &ensp;(
+              {daysUntilPermanentDeletion >= 1
+                ? `${Math.floor(daysUntilPermanentDeletion)} days`
+                : "<1 day"}
+              )
+            </span>
+          ) : null}
+        </span>
       </Td>
+      {isActiveProjectsTab && (
+        <Td align="center">
+          <ProjectSharingStatus
+            project={project}
+            loginId={loginId}
+            onShare={handleShareSnapshotModalOpen}
+          />
+        </Td>
+      )}
       <Td className={classes.td}>{formatId(project.id)}</Td>
       <TdExpandable>
         <Link to={`/calculation/1/${project.id}`}>{project.name}</Link>
       </TdExpandable>
+      <TdExpandable>{project.projectName}</TdExpandable>
       <TdExpandable>{project.address}</TdExpandable>
       <TdExpandable>{fallbackToBlank(formInputs.VERSION_NO)}</TdExpandable>
-      <TdExpandable>{`${project.lastName}, ${project.firstName}`}</TdExpandable>
+      <TdExpandable>{`${project.lastName}, ${projectFirstNameLabel}`}</TdExpandable>
       <Td>{formatDate(project.dateCreated)}</Td>
       <Td>
         <span>{formatDate(project.dateModified)}</span>
@@ -314,30 +400,45 @@ const ProjectTableRow = ({
         {droOptions.length > 0 &&
         (isAdmin || (project.loginId === loginId && !project.dateSubmitted)) ? (
           <div style={{ width: "100px" }}>
-            <UniversalSelect
-              value={selectedDro}
+            {!committedDro ? (
+              <MdAdd
+                onClick={handleDROSelectionModalOpen}
+                style={{
+                  cursor: "pointer"
+                }}
+              />
+            ) : (
+              <span
+                onClick={handleDROSelectionModalOpen}
+                style={{
+                  color: "#0000FF",
+                  textDecoration: "underline",
+                  cursor: "pointer"
+                }}
+              >
+                {getDroNameById(committedDro)}
+              </span>
+            )}
+
+            <DROSelectionModal
+              mounted={DROSelectionModalOpen}
+              onClose={handleDROSelectionModalClose}
+              onConfirm={handleConfirmButtonClick}
+              selectedDro={selectedDro}
+              droOptions={droOptions}
               onChange={e => {
                 const newDroId = e.target.value;
                 setSelectedDro(newDroId);
                 onDroChange(project.id, newDroId);
               }}
-              options={[
-                { value: "", label: "Select..." },
-                ...droOptions.map(dro => ({
-                  value: dro.id,
-                  label: dro.name
-                }))
-              ]}
-              name="droId"
-              className={classes.selectBox}
             />
           </div>
         ) : (
-          <span>{droName}</span>
+          <span>{project.droName}</span>
         )}
       </Td>
       {isAdmin && (
-        <div>
+        <Td>
           <button
             onClick={handleAdminNotesModalOpen}
             style={{
@@ -366,7 +467,7 @@ const ProjectTableRow = ({
             isNewNote={isNewNote}
             textUpdated={textUpdated}
           />
-        </div>
+        </Td>
       )}
       {isAdmin && (
         <WarningModal
@@ -385,14 +486,66 @@ const ProjectTableRow = ({
           </span>
         </Td>
       )}
+      {isAdmin ? (
+        <Td>
+          <span
+            onClick={() => {
+              if (!project.dateInvoicePaid) {
+                setChangeVersionModalOpen(true);
+              }
+            }}
+            style={
+              !project.dateInvoicePaid
+                ? {
+                    color: "#0000FF",
+                    textDecoration: "underline",
+                    cursor: "pointer",
+                    marginLeft: "2rem"
+                  }
+                : { marginLeft: "2rem" }
+            }
+          >
+            {calculations?.[project.calculationId]?.version || "Beta"}{" "}
+            {project.dateInvoicePaid || project.isCalculationIdOverride ? (
+              <MdLockOutline
+                alt={`Program Guidelines Version is Locked`}
+                title={`Program Guidelines Version is Locked`}
+                style={{ width: "1em" }}
+              />
+            ) : (
+              ""
+            )}
+          </span>
+          <ChangeVersionModal
+            isModalOpen={changeVersionModalOpen}
+            cancel={() => setChangeVersionModalOpen(false)}
+            close={() => {
+              setChangeVersionModalOpen(false);
+              handleProjectUpdate();
+            }}
+            project={project}
+            droOptions={droOptions}
+          />
+        </Td>
+      ) : (
+        <Td>
+          <span>
+            {calculations?.[project.calculationId]?.version || "Beta"}
+          </span>
+        </Td>
+      )}
       <td className={classes.actionIcons}>
         {projectRules && (
           <div>
             <Popup
+              contentStyle={{ width: "238px" }}
               className={classes.popover}
               trigger={
-                <button aria-label="context menu button">
-                  <MdMoreVert alt={`Show project context menu`} />
+                <button aria-label="context menu button" id={elementId}>
+                  <MdMoreVert
+                    aria-hidden="true"
+                    alt={`Show project context menu`}
+                  />
                 </button>
               }
               position="left center"
@@ -402,6 +555,7 @@ const ProjectTableRow = ({
             >
               {close => (
                 <ProjectContextMenu
+                  ariaControlsId={popupContentId}
                   project={project}
                   closeMenu={close}
                   handleCsvModalOpen={ev => handleCsvModalOpen(ev, project)}
@@ -412,16 +566,27 @@ const ProjectTableRow = ({
                   handleRenameSnapshotModalOpen={handleRenameSnapshotModalOpen}
                   handleShareSnapshotModalOpen={handleShareSnapshotModalOpen}
                   handleSubmitModalOpen={handleSubmitModalOpen}
+                  handleDROModalOpenWithPreCheck={
+                    handleDROModalOpenWithPreCheck
+                  }
                   handleHide={handleHide}
+                  isDroCommitted={isDroCommitted}
+                  isSubmittingSnapshot={isSubmittingSnapshot}
                 />
               )}
             </Popup>
-            <div style={{ display: "none" }}>
-              <PdfPrint ref={printRef} rules={projectRules} project={project} />
-            </div>
+            {isPrinting && (
+              <div style={{ display: "none" }}>
+                <PdfPrint
+                  ref={printRef}
+                  rules={projectRules}
+                  project={project}
+                />
+              </div>
+            )}
           </div>
         )}
-      </td>{" "}
+      </td>
       {ENABLE_UPDATE_TOTALS ? (
         <Td>
           <span>{`${project.targetPoints}/${project.earnedPoints}/${project.projectLevel}`}</span>
@@ -443,6 +608,7 @@ ProjectTableRow.propTypes = {
   handleSubmitModalOpen: PropTypes.func.isRequired,
   handleHide: PropTypes.func.isRequired,
   handleCheckboxChange: PropTypes.func.isRequired,
+  handleDROSelectionModalOpen: PropTypes.func,
   checkedProjectIds: PropTypes.arrayOf(PropTypes.number).isRequired,
   droOptions: PropTypes.arrayOf(
     PropTypes.shape({
@@ -452,7 +618,12 @@ ProjectTableRow.propTypes = {
   ).isRequired,
   onDroChange: PropTypes.func.isRequired,
   onAdminNoteUpdate: PropTypes.func.isRequired,
-  isActiveProjectsTab: PropTypes.bool.isRequired
+  isActiveProjectsTab: PropTypes.bool.isRequired,
+  handleProjectUpdate: PropTypes.func.isRequired,
+  idx: PropTypes.number,
+  // rawRules: PropTypes.any,
+  setTargetNotReachedModalOpen: PropTypes.func.isRequired,
+  isSubmittingSnapshot: PropTypes.object.isRequired
 };
 
 export default ProjectTableRow;

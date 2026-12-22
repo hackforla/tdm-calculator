@@ -22,7 +22,7 @@ const useStyles = createUseStyles(theme => ({
   icon: {
     height: "40px",
     width: "40px",
-    color: theme.colorBlack,
+    color: theme.colorLADOTBlack,
     marginBottom: "0",
     verticalAlign: "middle"
   }
@@ -48,13 +48,14 @@ export default function CopyProjectModal({
       mounted={mounted}
       onClose={onClose}
       initialFocus="#duplicateName"
+      omitCloseBox={true}
     >
       <div className={classes.container}>
         <div className={classes.heading1}>
-          <MdFileCopy className={classes.icon} /> Duplicate Project
+          <MdFileCopy className={classes.icon} /> Duplicate TDM Plan
         </div>
         <div style={theme.typography.subHeading}>
-          Type a new name to duplicate the project
+          Type a new name to duplicate the TDM Plan
         </div>
         <div style={theme.typography.heading3}>{selectedProjectName}</div>
         <div

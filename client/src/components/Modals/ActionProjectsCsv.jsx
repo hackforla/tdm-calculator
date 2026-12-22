@@ -5,8 +5,9 @@ import Button from "../Button/Button";
 import { createUseStyles, useTheme } from "react-jss";
 import ModalDialog from "../UI/Modal";
 import { CSVLink } from "react-csv";
-import { getCsvForProjects } from "./csvData";
+import { getFileHeading, getColumnNames, getColumnValues } from "./csvData";
 import RadioButton from "../UI/RadioButton";
+import useCalculator from "../../hooks/useCalculator";
 
 const useStyles = createUseStyles(theme => ({
   container: {
@@ -34,7 +35,7 @@ const useStyles = createUseStyles(theme => ({
   icon: {
     height: "40px",
     width: "40px",
-    color: theme.colorBlack,
+    color: theme.colorLADOTBlack,
     marginBottom: "0",
     verticalAlign: "middle"
   },
@@ -56,6 +57,7 @@ const CsvModal = ({
 }) => {
   const theme = useTheme();
   const classes = useStyles();
+  const [calculate] = useCalculator();
   const [csvData, setCsvData] = useState(null);
   const [projectCollection, setProjectCollection] = useState("");
   const [loading, setLoading] = useState(false);
@@ -74,14 +76,30 @@ const CsvModal = ({
     setFilename(changeEvent.target.value);
   };
 
+  const getCsvForProjects = async (projects, progressCallback) => {
+    let data = getFileHeading();
+    if (projects.length != 0) {
+      for (let i = 0; i < projects.length; i++) {
+        const project = projects[i];
+        const rules = await calculate(project);
+        if (i == 0) {
+          data.push(getColumnNames(project, rules));
+        }
+        data.push(getColumnValues(project, rules));
+        if (progressCallback) progressCallback((i + 1) / projects.length);
+      }
+    }
+    return data;
+  };
+
   const handleGenerateButton = async () => {
     setLoading(true);
     let projectSet;
-    const activeProjects = projects.filter(p => !p.dateTrashed);
 
     if (project) {
       projectSet = [project];
     } else {
+      const activeProjects = projects.filter(p => !p.dateTrashed);
       switch (projectCollection) {
         case "All":
           projectSet = projects;
@@ -117,6 +135,7 @@ const CsvModal = ({
         setFilename("dummy");
       }}
       initialFocus="#filename"
+      omitCloseBox={true}
     >
       <div className={classes.container}>
         <div className={classes.heading1} style={{ marginBottom: "1.5rem" }}>
@@ -125,7 +144,7 @@ const CsvModal = ({
         </div>
         {project ? (
           <div style={theme.typography.subHeading}>
-            Create a CSV for the project &quot;{project.name}&quot;
+            Create a CSV for the TDM Plan &quot;{project.name}&quot;
           </div>
         ) : (
           <>
@@ -210,7 +229,7 @@ const CsvModal = ({
                 data={csvData}
                 style={{
                   backgroundColor: theme.colorPrimary,
-                  color: theme.colors.primary.black,
+                  color: theme.colorLADOTBlack,
                   textDecoration: "none",
                   height: "1.4rem",
                   fontFamily: "Calibri",
