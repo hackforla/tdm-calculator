@@ -7,12 +7,13 @@ import { MdOutlineSearch } from "react-icons/md";
 import { createUseStyles, useTheme } from "react-jss";
 import ToggleCheckbox from "components/UI/ToggleCheckbox";
 import { selectAllCheckboxes } from "helpers/util";
+import ExpandableOptionLabel from "./ExpandableOptionLabel";
 
 const useStyles = createUseStyles(theme => ({
   container: {
     display: "flex",
     flexDirection: "column",
-    maxWidth: "25rem"
+    maxWidth: "100%"
   },
   closeBox: {
     position: "absolute",
@@ -46,16 +47,10 @@ const useStyles = createUseStyles(theme => ({
     display: "flex",
     flexDirection: "row",
     alignItems: "center",
-    height: "2rem",
+    minHeight: "2rem",
     gap: "0.2em",
     "&:hover": {
       backgroundColor: theme.colorRowHighlight
-    },
-    "& span": {
-      maxWidth: "25ch",
-      whiteSpace: "nowrap",
-      overflow: "hidden",
-      textOverflow: "ellipsis"
     }
   },
   toggleButton: {
@@ -251,7 +246,7 @@ const StringPopup = ({
                 }
                 label={o}
               />
-              <span>{o}</span>
+              <ExpandableOptionLabel text={o} />
             </div>
           );
         })}
