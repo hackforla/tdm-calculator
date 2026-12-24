@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import PropTypes from "prop-types";
-import { createUseStyles, useTheme } from "react-jss";
+import { createUseStyles } from "react-jss";
 import ToolTipIcon from "../../ToolTip/ToolTipIcon";
 import clsx from "clsx";
 import Popup from "reactjs-popup";
@@ -195,7 +195,6 @@ const RuleCalculation = ({
   },
   onPropInputChange
 }) => {
-  const theme = useTheme();
   const classes = useStyles();
 
   // The validationErrors property of the rule indicates whether the

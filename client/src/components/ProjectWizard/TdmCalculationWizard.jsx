@@ -186,7 +186,6 @@ const TdmCalculationWizard = props => {
     let formInputs = JSON.parse(project.formInputs);
     formInputs.PROJECT_NAME = nameOfCopy;
     const inputsToSave = { ...formInputs, PROJECT_NAME: nameOfCopy };
-    const description = project.description || "";
 
     const requestBody = {
       ...project,
@@ -195,8 +194,7 @@ const TdmCalculationWizard = props => {
       address: project.address || "",
       description: project.description || "",
       loginId: account.id,
-      formInputs: JSON.stringify(inputsToSave),
-      description
+      formInputs: JSON.stringify(inputsToSave)
     };
 
     try {
@@ -425,7 +423,7 @@ const TdmCalculationWizard = props => {
     ) {
       // {replace: true} used to prevent user from going back to the page they don't have access to with the back button
       navigate(`/calculation/5/${projectId}`, { replace: true });
-    } // eslint-disable-next-line
+    }
   }, [projectId, account, loginId, navigate, readOnly]);
 
   const projectDescriptionRules =

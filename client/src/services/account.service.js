@@ -2,6 +2,19 @@ import axios from "axios";
 
 const baseUrl = "/api/accounts";
 
+// Login and logout both write the session cookie. Send them in order so a
+// delayed logout response cannot clear a cookie set by a later login.
+let pendingSessionRequest = Promise.resolve();
+
+const queueSessionRequest = request => {
+  const response = pendingSessionRequest.then(request);
+  pendingSessionRequest = response.then(
+    () => undefined,
+    () => undefined
+  );
+  return response;
+};
+
 export const search = async () => {
   try {
     const response = await axios.get(`${baseUrl}`);
@@ -75,17 +88,17 @@ export const resendConfirmationEmail = async email => {
 export const login = async (email, password) => {
   const body = { email, password };
   try {
-    const response = await axios.post(baseUrl + "/login", body);
+    const response = await queueSessionRequest(() =>
+      axios.post(`${baseUrl}/login`, body)
+    );
     return response.data;
   } catch (err) {
     console.error(err);
   }
 };
 
-export const logout = async () => {
-  const response = await axios.get(`${baseUrl}/logout`);
-  return response;
-};
+export const logout = () =>
+  queueSessionRequest(() => axios.get(`${baseUrl}/logout`));
 
 export const confirmRegister = async token => {
   const body = { token };

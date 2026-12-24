@@ -5,7 +5,7 @@ import RadioButton from "../RadioButton";
 import CloseBox from "../CloseBox";
 import { createUseStyles, useTheme } from "react-jss";
 
-const useStyles = createUseStyles(theme => ({
+const useStyles = createUseStyles(() => ({
   container: {
     display: "flex",
     flexDirection: "column"
@@ -53,7 +53,7 @@ const StatusPopup = ({
       ...criteria,
       type: typeSetting
     });
-    setSort("dateSnapshotted", newOrder, true);
+    setSort("dateSnapshotted", newOrder);
 
     if (setCheckedProjectIds) setCheckedProjectIds([]);
     if (setSelectAllChecked) setSelectAllChecked(false);

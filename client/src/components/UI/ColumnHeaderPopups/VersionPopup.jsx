@@ -1,4 +1,4 @@
-import React, { useState, useContext } from "react";
+import React, { useState } from "react";
 import PropTypes from "prop-types";
 import Button from "../../Button/Button";
 import RadioButton from "../RadioButton";
@@ -314,7 +314,8 @@ VersionPopup.propTypes = {
   setSort: PropTypes.func,
   setCheckedProjectIds: PropTypes.func,
   setSelectAllChecked: PropTypes.func,
-  droOptions: PropTypes.array
+  droOptions: PropTypes.array,
+  calculations: PropTypes.object
 };
 
 export default VersionPopup;

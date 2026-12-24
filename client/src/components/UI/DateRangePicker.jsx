@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import PropTypes from "prop-types";
 import DatePicker from "react-datepicker";
 import { createUseStyles } from "react-jss";
@@ -29,9 +29,7 @@ const DateRangePicker = ({
   startDatePlaceholder,
   endDatePlaceholder
 }) => {
-  const [calendarDivHeight, setCalendarDivHeight] = useState(false);
   const classes = useStyles();
-  let calendarRef = React.createRef();
 
   return (
     <>

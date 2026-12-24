@@ -186,7 +186,7 @@ const RolesArchive = () => {
   };
 
   return (
-    <div id="archivedAccountsTab" SclassName={classes.main}>
+    <div id="archivedAccountsTab" className={classes.main}>
       <div
         style={{
           display: "flex",
@@ -220,7 +220,7 @@ const RolesArchive = () => {
             <th className={`${classes.td} ${classes.theadLabel}`}>
               # of Submissions
             </th>
-            <th className={classes.td}>Date Archived</th>
+            <th className={classes.td}>Archived</th>
             <th aria-label="Options" className={classes.tdCenter}></th>
           </tr>
         </thead>

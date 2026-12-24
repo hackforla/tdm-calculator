@@ -287,7 +287,8 @@ const SubmissionTableRow = ({
           cancel={() => setChangeVersionModalOpen(false)}
           close={() => {
             setChangeVersionModalOpen(false);
-            handleProjectUpdate();
+            // Reload the list so the row shows the new version and level
+            onStatusUpdate();
           }}
           project={project}
           droOptions={dros}
