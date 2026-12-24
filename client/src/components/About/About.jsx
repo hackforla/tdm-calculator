@@ -1,14 +1,16 @@
-import React, { useContext, useEffect, useState } from "react";
+import React, { useCallback, useContext, useEffect, useState } from "react";
 import { createUseStyles, useTheme } from "react-jss";
 import UserContext from "contexts/UserContext";
 import ContentContainer from "../Layout/ContentContainer";
 import * as aboutService from "../../services/about.service";
 import { DragDropContext } from "@hello-pangea/dnd";
 import Button from "components/Button/Button";
-import { MdCancel } from "react-icons/md";
+import { useBlocker } from "react-router-dom";
+import isEqual from "lodash/isEqual";
 import AdminView from "./AdminView";
 import DefaultView from "./DefaultView";
 import SaveAboutEditsConfirmationModal from "components/Modals/WarningAboutSaveEdits";
+import NavConfirmDialog from "components/Modals/WarningWizardLeave";
 import packageInfo from "../../../package.json";
 
 const useStyles = createUseStyles(theme => ({
@@ -30,6 +32,27 @@ const About = () => {
 
   const isAdmin =
     userContext && userContext.account && userContext.account.isAdmin;
+
+  const hasUnsavedChanges =
+    isAdmin && editMode && !isEqual(aboutList, originalAboutList);
+
+  const shouldBlock = useCallback(
+    ({ currentLocation, nextLocation }) =>
+      Boolean(hasUnsavedChanges) &&
+      currentLocation.pathname !== nextLocation.pathname,
+    [hasUnsavedChanges]
+  );
+  const blocker = useBlocker(shouldBlock);
+
+  useEffect(() => {
+    if (!hasUnsavedChanges) return;
+    const handleBeforeUnload = e => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [hasUnsavedChanges]);
 
   const fetchAboutData = async () => {
     try {
@@ -105,12 +128,7 @@ const About = () => {
               id="cancel-about-edits"
               data-testid="cancel-about-edits"
             >
-              <div
-                style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}
-              >
-                <MdCancel />
-                Cancel Changes
-              </div>
+              Cancel Changes
             </Button>
           )}
         </div>
@@ -128,6 +146,7 @@ const About = () => {
           <DefaultView aboutList={aboutList} />
         )}
       </div>
+      <NavConfirmDialog blocker={blocker} pageName="About page" />
       <SaveAboutEditsConfirmationModal
         isOpen={isSaveConfirmationModalOpen}
         cancel={() => setIsSaveConfirmationModalOpen(false)}

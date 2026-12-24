@@ -26,7 +26,7 @@ const useStyles = createUseStyles(theme => ({
   }
 }));
 
-const NavConfirmDialog = ({ blocker }) => {
+const NavConfirmDialog = ({ blocker, pageName = "TDM Plan" }) => {
   const theme = useTheme();
   const classes = useStyles(theme);
 
@@ -42,8 +42,7 @@ const NavConfirmDialog = ({ blocker }) => {
           <strong>Unsaved changes will be lost</strong>
         </h2>
         <div>
-          Leaving this page will permanently delete any unsaved changes to the
-          TDM Plan.
+          {`Leaving this page will permanently delete any unsaved changes to the ${pageName}.`}
         </div>
         <div className={classes.modalActions}>
           <Button
@@ -70,7 +69,8 @@ const NavConfirmDialog = ({ blocker }) => {
 };
 
 NavConfirmDialog.propTypes = {
-  blocker: PropTypes.object.isRequired
+  blocker: PropTypes.object.isRequired,
+  pageName: PropTypes.string
 };
 
 export default NavConfirmDialog;
