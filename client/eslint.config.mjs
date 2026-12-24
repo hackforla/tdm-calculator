@@ -47,7 +47,7 @@ export default defineConfig([
         process: true
       },
 
-      ecmaVersion: 2020,
+      ecmaVersion: "latest",
       sourceType: "module",
 
       parserOptions: {
