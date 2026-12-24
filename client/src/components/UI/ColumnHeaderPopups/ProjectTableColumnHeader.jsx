@@ -63,7 +63,10 @@ const useStyles = createUseStyles(theme => ({
     padding: "20px",
     boxShadow:
       "0px 4px 8px 3px rgba(0,0,0,0.15), 0px 1px 3px 0px rgba(0,0,0,0.3)",
-    overflow: "auto"
+    overflow: "auto",
+    boxSizing: "border-box",
+    width: "288px",
+    maxWidth: "calc(100vw - 32px)"
   }
 }));
 
