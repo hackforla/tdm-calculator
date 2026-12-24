@@ -223,7 +223,7 @@ const ChangeVersionModal = ({
 
               <div className={classes.descriptionContainer}>
                 <dt className={classes.labelText}>
-                  This Project's Current Program Guidelines Version:
+                  This Project&apos;s Current Program Guidelines Version:
                 </dt>
                 <dd style={{ ...theme.typography.paragraph1 }}>
                   {calculations[newCalculationId]?.version}
@@ -257,7 +257,7 @@ const ChangeVersionModal = ({
                   alignItems: "center"
                 }}
               >
-                Change This Project's Program Guidelines Version To:
+                Change This Project&apos;s Program Guidelines Version To:
               </label>
               <div
                 style={{

@@ -23,6 +23,9 @@ export default defineConfig([
     "**/dist/"
   ]),
   {
+    // Without a files pattern, flat config lints only .js, .mjs and .cjs, so
+    // every .jsx component and test was skipped.
+    files: ["**/*.{js,jsx,mjs,cjs}"],
     extends: compat.extends(
       "eslint:recommended",
       "plugin:react/recommended",
@@ -44,7 +47,7 @@ export default defineConfig([
         process: true
       },
 
-      ecmaVersion: 2020,
+      ecmaVersion: "latest",
       sourceType: "module",
 
       parserOptions: {

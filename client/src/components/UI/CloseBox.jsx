@@ -4,11 +4,10 @@ import { createUseStyles, useTheme } from "react-jss";
 import { MdClose } from "react-icons/md";
 import clsx from "clsx";
 
-const useStyles = createUseStyles(theme => ({
+const useStyles = createUseStyles(() => ({
   container: {
     cursor: "pointer",
     border: "none",
-    cursor: "pointer",
     height: "24px",
     width: "24px",
     padding: "0"
@@ -27,7 +26,8 @@ const CloseBox = props => {
 };
 
 CloseBox.propTypes = {
-  onClick: PropTypes.func
+  onClick: PropTypes.func,
+  className: PropTypes.string
 };
 
 export default CloseBox;

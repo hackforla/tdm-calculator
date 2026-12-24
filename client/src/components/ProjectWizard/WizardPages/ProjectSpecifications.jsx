@@ -3,7 +3,7 @@ import PropTypes from "prop-types";
 import RuleInputPanels from "../RuleInput/RuleInputPanels";
 import ResetButtons from "./ResetButtons";
 import { createUseStyles, useTheme } from "react-jss";
-const useStyles = createUseStyles(theme => ({
+const useStyles = createUseStyles(() => ({
   resetContainer: {
     display: "grid",
     gridTemplateColumns: "[h-start] auto [h-end] 35%",

@@ -29,7 +29,6 @@ const useStyles = createUseStyles({
   }
 });
 
-/* eslint-disable no-unused-vars */
 export const FaqButtonContainer = ({
   admin,
   dragHandleProps,
@@ -65,7 +64,7 @@ export const FaqButtonContainer = ({
       {admin && (
         <MdViewModule
           className={classes.faqGripIcon}
-          color={theme.colorGSray}
+          color={theme.colorDarkGray}
         />
       )}
     </div>
@@ -80,4 +79,3 @@ FaqButtonContainer.propTypes = {
   collapseFaq: PropTypes.func,
   faq: PropTypes.object
 };
-/* eslint-enable no-unused-vars */

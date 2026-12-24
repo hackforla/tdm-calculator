@@ -3,17 +3,20 @@ import PropTypes from "prop-types";
 import { createUseStyles } from "react-jss";
 import { MdRadioButtonChecked, MdRadioButtonUnchecked } from "react-icons/md";
 
-const useStyles = createUseStyles({
+const useStyles = createUseStyles(theme => ({
   radioButtonInput: {
     display: "none"
   },
   radioIcon: {
     fontSize: "1.5em",
-    color: "#939393",
+    color: theme.colorDarkGray,
     verticalAlign: "middle",
     marginRight: "5px",
     cursor: "pointer",
-    transition: "color 0.2s ease"
+    transition: "color 0.2s ease",
+    "&:hover": {
+      color: theme.colorLADOTBlack
+    }
   },
   radioIconChecked: {
     composes: "$radioIcon",
@@ -22,7 +25,7 @@ const useStyles = createUseStyles({
       color: "#1450A4"
     }
   }
-});
+}));
 const RadioButton = ({ label, value, checked, onChange }) => {
   const classes = useStyles();
 

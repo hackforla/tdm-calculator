@@ -77,6 +77,9 @@ export default function UniversalSelect({
       isSearchable={isSearchable}
       options={options}
       maxMenuHeight={maxMenuHeight}
+      menuPlacement="auto"
+      menuPortalTarget={document.body}
+      menuPosition={"fixed"}
       styles={{
         container: (provided, state) => ({
           ...provided,

@@ -1,6 +1,6 @@
 import { DateTime } from "luxon";
 import PropTypes from "prop-types";
-import { useContext, useEffect, useState } from "react";
+import React, { useContext, useEffect, useState } from "react";
 import { createUseStyles } from "react-jss";
 import CalculationsContext from "../../contexts/CalculationsContext";
 import UserContext from "../../contexts/UserContext";
@@ -36,12 +36,6 @@ const PdfFooter = ({ project, rules }) => {
   } = project;
   const classes = useStyles();
   const projectNameRule = rules && rules.find(r => r.code === "PROJECT_NAME");
-  const projectName = projectNameRule
-    ? projectNameRule.value
-    : "TDM Calculation Summary";
-  const projectLevelRule = rules && rules.find(r => r.code === "PROJECT_LEVEL");
-  const projectLevel = projectLevelRule ? projectLevelRule.value : 0;
-  const isProjectLevelZero = projectLevel === 0;
   const userContext = useContext(UserContext);
   const calculations = useContext(CalculationsContext);
   const formattedDateModified = formatDatetime(dateModified);
@@ -151,7 +145,8 @@ const PdfFooter = ({ project, rules }) => {
 };
 
 PdfFooter.propTypes = {
-  project: PropTypes.any
+  project: PropTypes.any,
+  rules: PropTypes.array
 };
 
 export default PdfFooter;

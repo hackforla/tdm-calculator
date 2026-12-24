@@ -32,6 +32,15 @@ const useStyles = createUseStyles(theme => ({
     width: "80%",
     maxWidth: "840px"
   },
+  buttonContainer: {
+    margin: "0 auto",
+    display: "flex",
+    flexDirection: "row",
+    justifyContent: "center",
+    marginTop: "2em",
+    width: "100vw",
+    maxWidth: "840px"
+  },
   row: {
     display: "flex",
     flexWrap: "wrap"
@@ -67,8 +76,7 @@ const useStyles = createUseStyles(theme => ({
     marginBottom: "40px"
   },
   submitButton: {
-    marginTop: "1em",
-    alignSelf: "flex-end"
+    marginTop: "1em"
   },
   subtitle: {
     marginTop: "0px",
@@ -76,7 +84,7 @@ const useStyles = createUseStyles(theme => ({
     padding: 0
   },
   asterisk: {
-    color: theme.colorDarkRed
+    color: theme.colorCritical
   }
 }));
 
@@ -151,9 +159,10 @@ const FeedbackPage = ({ contentContainerRef }) => {
         <h1 className={classes.pageTitle}>TDM Calculator Feedback Form</h1>
         <div className={classes.subtitle}>
           <p>
-            This form is for comments and suggestions regarding the TDM
-            Calculator website. <br />
-            To submit a public comment on the proposed TDM Program (
+            Use this form to ask about 1) your TDM Plan before or after you
+            submit it, or 2) problems with the TDM Calculator (e.g., bugs or
+            incorrect FAQs). To submit a public comment on the proposed TDM
+            Program (
             <a
               target="_blank"
               rel="noopener noreferrer"
@@ -232,17 +241,15 @@ const FeedbackPage = ({ contentContainerRef }) => {
                 </div>
 
                 <div className={clsx(classes.row)}>
-                  <label
-                    htmlFor="forwardToWebTeam"
-                    className={classes.forwardToWebTeam}
-                  >
-                    Would you like your comment to also be delivered to the
-                    website team?&nbsp;
+                  <label>
                     <Field
                       id="forwardToWebTeam"
                       type="checkbox"
                       name="forwardToWebTeam"
                     />
+                    <span style={{ marginBottom: "5px" }}>
+                      &nbsp;Also send my comment to the web team.
+                    </span>
                   </label>
                 </div>
               </div>
@@ -255,7 +262,7 @@ const FeedbackPage = ({ contentContainerRef }) => {
                 />
               ) : null}
 
-              <div className={classes.formContainer}>
+              <div className={classes.buttonContainer}>
                 <Button
                   type="submit"
                   className={classes.submitButton}

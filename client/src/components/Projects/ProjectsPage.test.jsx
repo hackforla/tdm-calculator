@@ -12,6 +12,11 @@ import * as projectService from "../../services/project.service";
 import * as projectResultService from "../../services/projectResult.service";
 import * as projectShareService from "../../services/projectShare.service";
 
+// These tests drive the whole page through several user actions and take
+// 2-4 s each on their own, close to Jest's 5 s default; under a parallel
+// full-suite run they can exceed it.
+jest.setTimeout(15000);
+
 jest.mock("react-jss", () => {
   const { jssTheme } = jest.requireActual("../../styles/theme");
   return {
@@ -66,8 +71,6 @@ jest.mock("../../hooks/useCalculator", () => ({
   __esModule: true,
   default: () => [jest.fn(async () => [])]
 }));
-
-jest.mock("./fetchEngineRules", () => jest.fn(() => Promise.resolve([])));
 
 jest.mock("react-to-print", () => ({
   __esModule: true,

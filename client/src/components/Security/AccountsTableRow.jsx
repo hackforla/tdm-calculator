@@ -5,12 +5,13 @@ import Popup from "reactjs-popup";
 import "reactjs-popup/dist/index.css";
 import { MdCheck, MdMoreVert } from "react-icons/md";
 import { formatDate } from "helpers/util";
+import { Td, TdExpandable } from "../UI/TableData";
 
 // Internal hooks
 import { useReplaceAriaAttribute } from "hooks/useReplaceAriaAttribute";
 
 // Local components
-import RolesContextMenu from "../ArchiveDelete/RolesContextMenu";
+import RolesContextMenu from "./RolesContextMenu";
 
 const RolesTableRow = ({
   account,
@@ -38,16 +39,19 @@ const RolesTableRow = ({
   const userFullName =
     `${account?.firstName || ""} ${account?.lastName || ""}`.trim();
 
-  const row = `row ${index + 1}`
+  const row = `row ${index + 1}`;
 
   return (
     <tr className={isHovered ? classes.hoveredRow : ""}>
-      <td className={classes.td}>{account.email}</td>
-      <td
+      <TdExpandable className={classes.td}>{account.email}</TdExpandable>
+      <TdExpandable
         className={classes.td}
-      >{`${account.lastName}, ${account.firstName}`}</td>
-      <td className={classes.tdCenter}>{account?.numberOfProjects || "0"}</td>
-      <td className={classes.tdCenter}>
+      >{`${account.lastName}, ${account.firstName}`}</TdExpandable>
+      <Td className={classes.tdCenter}>{account?.numberOfProjects || "0"}</Td>
+      <Td className={classes.tdCenter}>
+        {account?.numberOfSubmissions || "0"}
+      </Td>
+      <Td className={classes.tdCenter}>
         <input
           type="checkbox"
           value={true}
@@ -56,8 +60,8 @@ const RolesTableRow = ({
           name={`isAdmin ${row} ${account.lastName}, ${account.firstName}`}
           aria-label={`Toggle Admin role for ${userFullName || account?.email}`}
         />
-      </td>
-      <td className={classes.tdCenter}>
+      </Td>
+      <Td className={classes.tdCenter}>
         <input
           type="checkbox"
           value={true}
@@ -68,8 +72,8 @@ const RolesTableRow = ({
             userFullName || account?.email
           }`}
         />
-      </td>
-      <td className={classes.tdCenter}>
+      </Td>
+      <Td className={classes.tdCenter}>
         <input
           type="checkbox"
           value={true}
@@ -80,13 +84,13 @@ const RolesTableRow = ({
             userFullName || account?.email
           }`}
         />
-      </td>
-      <td className={classes.tdCenter}>
+      </Td>
+      <Td className={classes.tdCenter}>
         {account.emailConfirmed ? <MdCheck alt="Email confirmed" /> : ""}
-      </td>
-      <td className={classes.td}>{formatDate(account.dateCreated)}</td>
-      <td className={classes.td}>{formatDate(account.lastLoginDate)}</td>
-      <td className={classes.tdCenter}>
+      </Td>
+      <Td className={classes.td}>{formatDate(account.dateCreated)}</Td>
+      <Td className={classes.td}>{formatDate(account.lastLoginDate)}</Td>
+      <Td className={classes.tdCenter}>
         <Popup
           trigger={
             <button
@@ -115,7 +119,7 @@ const RolesTableRow = ({
             />
           </div>
         </Popup>
-      </td>
+      </Td>
     </tr>
   );
 };

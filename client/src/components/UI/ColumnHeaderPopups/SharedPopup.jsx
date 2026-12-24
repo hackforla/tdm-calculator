@@ -5,7 +5,7 @@ import Button from "../../Button/Button";
 import CloseBox from "../CloseBox";
 import RadioButton from "../RadioButton";
 
-import { SHARING_STATUS } from "../../Projects/projectHelpers";
+import { SHARING_STATUS } from "./projectHelpers";
 
 const OPTIONS = [
   { value: SHARING_STATUS.NOT_SHARED, label: "Not shared" },
