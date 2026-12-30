@@ -19,7 +19,7 @@ const useStyles = createUseStyles(theme => ({
     ...theme.typography.heading3,
     textAlign: "inherit",
     fontSize: 22,
-    cursor: admin => (admin ? "pointer" : "default"),
+    cursor: "pointer",
     "&:hover": {
       textDecoration: admin => admin && "underline"
     }
