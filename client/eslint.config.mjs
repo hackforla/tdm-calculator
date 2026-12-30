@@ -47,7 +47,8 @@ export default defineConfig([
         process: true
       },
 
-      ecmaVersion: 2020,
+      // Parse current syntax such as ??= (ES2021); Vite handles browser targets.
+      ecmaVersion: "latest",
       sourceType: "module",
 
       parserOptions: {

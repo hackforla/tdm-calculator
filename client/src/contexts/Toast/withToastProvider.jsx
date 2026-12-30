@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useCallback, useMemo } from "react";
 import { createUseStyles } from "react-jss";
 import { createPortal } from "react-dom";
 import ToastContext from "./ToastContext";
@@ -27,19 +27,26 @@ const withToastProvider = Component => {
     const { contentContainerRef, appContainerRef } = props;
     const classes = useStyles();
     const [toasts, setToasts] = useState([]);
-    const add = (content, options = {}) => {
+    // add and remove use functional updates so they stay stable across
+    // renders, and so consumers can list them as effect dependencies
+    const add = useCallback((content, options = {}) => {
       const id = generateUEID();
-      setToasts([...toasts, { id, content, ...options }]);
-    };
+      setToasts(current => [...current, { id, content, ...options }]);
+    }, []);
 
-    const remove = id => setToasts(toasts.filter(t => t.id !== id));
+    const remove = useCallback(
+      id => setToasts(current => current.filter(t => t.id !== id)),
+      []
+    );
+
+    const contextValue = useMemo(() => ({ add, remove }), [add, remove]);
     const contentContainer = contentContainerRef
       ? contentContainerRef.current
       : null;
     const appContainer = appContainerRef ? appContainerRef.current : null;
 
     return (
-      <ToastContext.Provider value={{ add, remove }}>
+      <ToastContext.Provider value={contextValue}>
         <Component {...props} />
         {toasts.map(t => {
           const portalTarget =

@@ -22,15 +22,14 @@ const useStyles = createUseStyles({
   listItemIcon: { width: "24px" }
 });
 
-const RolesArchiveContextMenu = ({ user, handleUnarchiveUser }) => {
+const AccountsUnarchiveContextMenu = ({ user, handleUnarchiveUser }) => {
   const classes = useStyles();
 
   return (
     <ul className={classes.list}>
-      {/* Unarchive User */}
       <MdRestoreFromTrash
         className={classes.listItemIcon}
-        alt={`Archive User #${user.id} Icon`}
+        alt={`Restore Account #${user.id} Icon`}
         style={{ color: "black" }}
       />
       <li
@@ -43,9 +42,9 @@ const RolesArchiveContextMenu = ({ user, handleUnarchiveUser }) => {
   );
 };
 
-RolesArchiveContextMenu.propTypes = {
+AccountsUnarchiveContextMenu.propTypes = {
   user: PropTypes.object,
   handleUnarchiveUser: PropTypes.func
 };
 
-export default RolesArchiveContextMenu;
+export default AccountsUnarchiveContextMenu;
