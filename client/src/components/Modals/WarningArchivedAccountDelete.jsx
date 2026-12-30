@@ -54,6 +54,8 @@ const DeleteArchivedAccountModal = ({ mounted, onClose, user }) => {
     }
   }, [mounted]);
 
+  if (!user) return null;
+
   return (
     <ModalDialog mounted={mounted} onClose={onClose} omitCloseBox={true}>
       <div className={classes.container}>

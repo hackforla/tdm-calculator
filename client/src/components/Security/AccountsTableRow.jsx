@@ -1,6 +1,7 @@
 // Third-party libraries
 import React from "react";
 import PropTypes from "prop-types";
+import { useTheme } from "react-jss";
 import Popup from "reactjs-popup";
 import "reactjs-popup/dist/index.css";
 import { MdCheck, MdMoreVert } from "react-icons/md";
@@ -11,18 +12,18 @@ import { Td, TdExpandable } from "../UI/TableData";
 import { useReplaceAriaAttribute } from "hooks/useReplaceAriaAttribute";
 
 // Local components
-import RolesContextMenu from "./RolesContextMenu";
+import useAccountsTableRowStyles from "./accountsTableRowStyles";
+import AccountsContextMenu from "./AccountsContextMenu";
 
-const RolesTableRow = ({
+const AccountsTableRow = ({
   account,
   index,
-  classes,
   loggedInUserId,
   onInputChange,
-  handleArchiveUser,
-  isHovered,
-  setHoveredRow
+  handleArchiveUser
 }) => {
+  const theme = useTheme();
+  const classes = useAccountsTableRowStyles(theme);
   const elementId = `context-menu-button-${account?.id}`;
   const popupContentId = `popup-content-${elementId}`;
 
@@ -42,16 +43,12 @@ const RolesTableRow = ({
   const row = `row ${index + 1}`;
 
   return (
-    <tr className={isHovered ? classes.hoveredRow : ""}>
-      <TdExpandable className={classes.td}>{account.email}</TdExpandable>
-      <TdExpandable
-        className={classes.td}
-      >{`${account.lastName}, ${account.firstName}`}</TdExpandable>
-      <Td className={classes.tdCenter}>{account?.numberOfProjects || "0"}</Td>
-      <Td className={classes.tdCenter}>
-        {account?.numberOfSubmissions || "0"}
-      </Td>
-      <Td className={classes.tdCenter}>
+    <tr>
+      <TdExpandable>{account.email}</TdExpandable>
+      <TdExpandable>{`${account.lastName}, ${account.firstName}`}</TdExpandable>
+      <Td align="center">{account?.numberOfProjects || "0"}</Td>
+      <Td align="center">{account?.numberOfSubmissions || "0"}</Td>
+      <Td>
         <input
           type="checkbox"
           value={true}
@@ -61,7 +58,7 @@ const RolesTableRow = ({
           aria-label={`Toggle Admin role for ${userFullName || account?.email}`}
         />
       </Td>
-      <Td className={classes.tdCenter}>
+      <Td>
         <input
           type="checkbox"
           value={true}
@@ -73,7 +70,7 @@ const RolesTableRow = ({
           }`}
         />
       </Td>
-      <Td className={classes.tdCenter}>
+      <Td>
         <input
           type="checkbox"
           value={true}
@@ -85,12 +82,10 @@ const RolesTableRow = ({
           }`}
         />
       </Td>
-      <Td className={classes.tdCenter}>
-        {account.emailConfirmed ? <MdCheck alt="Email confirmed" /> : ""}
-      </Td>
-      <Td className={classes.td}>{formatDate(account.dateCreated)}</Td>
-      <Td className={classes.td}>{formatDate(account.lastLoginDate)}</Td>
-      <Td className={classes.tdCenter}>
+      <Td>{account.emailConfirmed ? <MdCheck alt="Email confirmed" /> : ""}</Td>
+      <Td>{formatDate(account.dateCreated)}</Td>
+      <Td>{formatDate(account.lastLoginDate)}</Td>
+      <Td>
         <Popup
           trigger={
             <button
@@ -109,11 +104,9 @@ const RolesTableRow = ({
           on="click"
           closeOnDocumentClick
           arrow={false}
-          onOpen={() => setHoveredRow(account?.id)}
-          onClose={() => setHoveredRow(null)}
         >
           <div className={classes.popupContent} id={popupContentId}>
-            <RolesContextMenu
+            <AccountsContextMenu
               user={account}
               handleArchiveUser={handleArchiveUser}
             />
@@ -124,15 +117,12 @@ const RolesTableRow = ({
   );
 };
 
-RolesTableRow.propTypes = {
+AccountsTableRow.propTypes = {
   account: PropTypes.object.isRequired,
-  index: PropTypes.object.isRequired,
-  classes: PropTypes.object.isRequired,
+  index: PropTypes.number.isRequired,
   loggedInUserId: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
   onInputChange: PropTypes.func.isRequired,
-  handleArchiveUser: PropTypes.func.isRequired,
-  isHovered: PropTypes.bool,
-  setHoveredRow: PropTypes.func.isRequired
+  handleArchiveUser: PropTypes.func.isRequired
 };
 
-export default RolesTableRow;
+export default AccountsTableRow;

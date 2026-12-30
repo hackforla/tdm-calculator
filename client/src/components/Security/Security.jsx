@@ -4,7 +4,7 @@ import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { createUseStyles, useTheme } from "react-jss";
 import ContentContainerNoSidebar from "../Layout/ContentContainerNoSidebar";
 import AccountsPage from "./AccountsPage";
-import RolesArchive from "./RolesArchive";
+import AccountsArchivePage from "./AccountsArchivePage";
 import ProjectsArchive from "./ProjectsArchive";
 
 // Each tab's id is also its URL segment: /security/<id>
@@ -13,7 +13,7 @@ const SECURITY_TABS = [
   {
     id: "archived-accounts",
     label: "Archived Accounts",
-    Component: RolesArchive
+    Component: AccountsArchivePage
   },
   {
     id: "archived-tdm-plans",

@@ -7,7 +7,7 @@ import SendEmailForm from "./SendEmailForm";
 import ContentContainer from "../Layout/ContentContainer";
 
 const ConfirmEmail = () => {
-  const userContext = useContext(UserContext);
+  const { updateAccount } = useContext(UserContext);
   const params = useParams();
   const navigate = useNavigate();
   const token = params.token;
@@ -35,14 +35,14 @@ const ConfirmEmail = () => {
       setConfirmResult(result);
       if (result.isSuccess) {
         toast.add("Your email has been confirmed. Please log in.");
-        userContext.updateAccount({});
+        updateAccount({});
         navigate(`/login/${encodeURIComponent(result.email)}`);
       }
     };
     if (token) {
       confirmEmail(token);
     }
-  }, [token, toast, navigate]);
+  }, [token, toast, navigate, updateAccount]);
 
   return confirmResult.isSuccess ? (
     <Navigate to={`/login/${confirmResult.email}`} />

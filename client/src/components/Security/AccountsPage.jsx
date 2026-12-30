@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useContext } from "react";
-import { createUseStyles, useTheme } from "react-jss";
+import React, { useEffect, useContext } from "react";
+import { useTheme } from "react-jss";
+import useSecurityPageStyles from "./SecurityPageStyles";
 import * as accountService from "../../services/account.service";
 import { useToast } from "../../contexts/Toast";
 import { useNavigate } from "react-router-dom";
@@ -60,113 +61,10 @@ const toRow = d => ({
   name: fullName(d.lastName, d.firstName)
 });
 
-const useStyles = createUseStyles(theme => ({
-  main: {
-    display: "flex",
-    flexDirection: "column",
-    justifyContent: "flex-start",
-    alignItems: "center",
-    margin: "auto",
-    width: "100%"
-  },
-  pageSubtitle: {
-    marginTop: "0.5em",
-    textAlign: "center",
-    fontSize: "20px",
-    fontWeight: "normal",
-    fontStyle: "normal"
-  },
-  archiveTitle: {
-    marginTop: "0.5em",
-    textAlign: "center",
-    fontSize: "16px"
-  },
-  tableContainer: {
-    overflow: "auto", // changed to allow Universal Select to show above the page container when expanded
-    width: "calc(95vw - 20px)",
-    margin: "10px 0",
-    height: "calc(90vh - 300px)"
-  },
-  table: {
-    minWidth: "100%",
-    width: "100%",
-    tableLayout: "fixed"
-  },
-  tr: {
-    margin: "0.5em"
-  },
-  td: {
-    padding: "0.2em",
-    textAlign: "left"
-  },
-  tdCenter: {
-    textAlign: "center"
-  },
-  thead: {
-    position: "sticky",
-    top: 0,
-    zIndex: 1,
-    fontWeight: "bold",
-    backgroundColor: theme.colorDarkNavy,
-    color: theme.colorWhite,
-    "& tr th": {
-      padding: ".4em"
-    }
-  },
-  theadLabel: {
-    cursor: "pointer"
-  },
-  tbody: {
-    background: theme.colorWhite,
-    "& tr": {
-      borderBottom: `1px solid ${theme.colorMediumGray}`
-    },
-    "& tr td": {
-      padding: "12px",
-      verticalAlign: "top"
-    },
-    "& tr th": {
-      padding: "12px",
-      verticalAlign: "top"
-    },
-    "& tr:hover": {
-      background: theme.colorDeselect
-    }
-  },
-  link: {
-    textDecoration: "underline"
-  },
-  optionsButton: {
-    border: "none",
-    backgroundColor: "transparent",
-    cursor: "pointer",
-    padding: "0.2em 0.5em",
-    borderRadius: "4px",
-    "&:hover": {
-      backgroundColor: "#f2f2f2"
-    }
-  },
-  popupContent: {
-    cursor: "pointer",
-    "&:hover": {
-      backgroundColor: "#E9E9E9",
-      borderRadius: "4px"
-    }
-  },
-  hoveredRow: {
-    backgroundColor: "#f0e300"
-  },
-  disabledOptionsButton: {
-    cursor: "not-allowed",
-    opacity: 0.5
-  }
-}));
-
-// Rendered as the "Roles" tab of the Security page
+// Rendered as the "Accounts" tab of the Security page
 const AccountsPage = () => {
   const theme = useTheme();
-  const [hoveredRow, setHoveredRow] = useState(null);
-  const classes = useStyles(theme);
+  const classes = useSecurityPageStyles(theme);
   const toast = useToast();
   const userContext = useContext(UserContext);
   const loggedInUserId = userContext.account?.id;
@@ -269,18 +167,12 @@ const AccountsPage = () => {
     status === "success" && accounts.length > 0 && sortedRows.length === 0;
 
   const table = (
-    <table
-      className={
-        userContext.account?.isAdmin ? classes.tableAdmin : classes.table
-      }
-    >
+    <table className={classes.table}>
       <GridColumnHeaders
         columns={ACCOUNT_COLUMNS}
         rows={accounts}
         grid={grid}
         theadClassName={classes.thead}
-        trClassName={classes.tr}
-        thClassName={classes.stickyTh}
       />
       <tbody className={classes.tbody}>
         {currentRows.map((account, index) => (
@@ -288,12 +180,9 @@ const AccountsPage = () => {
             key={JSON.stringify(account)}
             account={account}
             index={index}
-            classes={classes}
             loggedInUserId={loggedInUserId}
             onInputChange={onInputChange}
             handleArchiveUser={handleArchiveUser}
-            isHovered={hoveredRow === account.id}
-            setHoveredRow={setHoveredRow}
           />
         ))}
       </tbody>
@@ -302,40 +191,16 @@ const AccountsPage = () => {
 
   return (
     <div className={classes.main}>
-      <div
-        style={{
-          display: currentRows.length > 0 ? "flex" : "none",
-          flexDirection: "row",
-          justifyContent: "flex-start",
-          width: "100vw"
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "row",
-            alignSelf: "center",
-            justifyContent: "center",
-            flexBasis: "33%"
-          }}
-        ></div>
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "row",
-            alignSelf: "center",
-            justifyContent: "center",
-            flexBasis: "33%"
-          }}
-        >
+      <div className={classes.toolbarContainer}>
+        <div className={classes.toolbarLeft}></div>
+        <div className={classes.searchFieldContainer}>
           <TableSearchField
             id="filterText"
             label="Search accounts"
             placeholder="Search by Email or Name"
             value={grid.filterCriteria.filterText}
             onChange={e => grid.setFilterText(e.target.value)}
-            width="38rem"
-            className={classes.searchBarWrapper}
+            width="24rem"
           />
         </div>
         <div>
@@ -391,7 +256,6 @@ const AccountsPage = () => {
             pagination={grid}
             // An empty account still shows page "1", not "0"
             totalRows={hasNoRows ? 1 : sortedRows.length}
-            className={classes.paginationFooter}
           />
         )}
       </div>
