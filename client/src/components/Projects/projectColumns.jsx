@@ -167,6 +167,12 @@ export const COLUMNS = {
     popupType: COLUMN_TYPE.STRING,
     colWidth: "12rem"
   },
+  invoiceNumber: {
+    id: "invoiceNumber",
+    label: "Invoice No.",
+    popupType: COLUMN_TYPE.STRING,
+    colWidth: "10rem"
+  },
   invoiceStatusName: {
     id: "invoiceStatusName",
     label: "Invoice Status",

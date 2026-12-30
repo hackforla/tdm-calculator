@@ -38,6 +38,7 @@ const DEFAULT_FILTER_CRITERIA = {
   assigneeList: [],
   startDateAssigned: null,
   endDateAssigned: null,
+  invoiceNumberList: [],
   invoiceStatusNameList: [],
   startDateInvoicePaid: null,
   endDateInvoicePaid: null,
@@ -64,6 +65,7 @@ const MANAGE_SUBMISSIONS_COLUMNS = [
   COLUMNS.projectName,
   COLUMNS.author,
   COLUMNS.projectLevel,
+  COLUMNS.invoiceNumber,
   COLUMNS.droName,
   COLUMNS.dateSubmitted,
   COLUMNS.assignee,
@@ -93,6 +95,7 @@ const toSubmissionRow = d => ({
   author: fullName(d.authorLastName, d.authorFirstName),
   assignee: fullName(d.assigneeLastName, d.assigneeFirstName),
   statuser: fullName(d.statuserLastName, d.statuserFirstName),
+  invoiceNumber: d.invoiceNumber || "",
   droName: d.droName || "-",
   idFormatted: formatId(d.id),
   targetPointsMet: d.earnedPoints >= d.targetPoints

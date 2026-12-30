@@ -31,7 +31,7 @@ const project = {
   adminNotes: ""
 };
 
-const renderRow = onStatusUpdate =>
+const renderRow = (onStatusUpdate, overrides = {}) =>
   render(
     <MemoryRouter>
       <UserContext.Provider
@@ -41,7 +41,7 @@ const renderRow = onStatusUpdate =>
           <table>
             <tbody>
               <SubmissionTableRow
-                project={project}
+                project={{ ...project, ...overrides }}
                 onAdminNoteUpdate={jest.fn()}
                 assigneeList={[]}
                 onStatusUpdate={onStatusUpdate}
@@ -68,5 +68,11 @@ describe("SubmissionTableRow", () => {
     expect(
       screen.queryByRole("button", { name: "Finish version change" })
     ).not.toBeInTheDocument();
+  });
+
+  test("shows an empty invoice number cell when there is none", () => {
+    renderRow(jest.fn(), { invoiceNumber: "", droName: "Downtown" });
+    const cells = screen.getAllByRole("cell").map(c => c.textContent);
+    expect(cells[cells.indexOf("Downtown") - 1]).toBe("");
   });
 });

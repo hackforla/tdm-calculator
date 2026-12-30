@@ -116,6 +116,7 @@ describe("ManageSubmissionsPage", () => {
     expect(await screen.findByText("Newer")).toBeInTheDocument();
     expect(rowNames()).toEqual(["Newer", "Older"]);
     expect(screen.getByText("Staff, Sam")).toBeInTheDocument();
+    expect(screen.getByText("Invoice No.")).toBeInTheDocument();
     // "(unassigned)" plus the one staff account
     expect(await screen.findAllByText("2 assignees")).toHaveLength(2);
   });

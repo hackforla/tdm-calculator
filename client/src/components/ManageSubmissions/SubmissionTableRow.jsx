@@ -210,6 +210,7 @@ const SubmissionTableRow = ({
           : project.author}
       </Td>
       <Td align="center">{project.projectLevel}</Td>
+      <Td>{project.invoiceNumber}</Td>
       <Td>{project.droName}</Td>
       <Td>{formatDate(project.dateSubmitted)}</Td>
       <TdExpandable>
