@@ -17,13 +17,15 @@ const Logout = () => {
 
   useEffect(() => {
     let active = true;
-    logoutRequest.current ??= accountService.logout().then(() => {
-      updateAccount(null);
-      sessionStorage.removeItem(SORT_CRITERIA_STORAGE_TAG);
-      sessionStorage.removeItem(FILTER_CRITERIA_STORAGE_TAG);
-      sessionStorage.removeItem(TAB_FILTER_CRITERIA_STORAGE_TAG);
-      sessionStorage.removeItem(PROJECT_VIEW_PREFERENCES_STORAGE_TAG);
-    });
+    if (logoutRequest.current === null) {
+      logoutRequest.current = accountService.logout().then(() => {
+        updateAccount(null);
+        sessionStorage.removeItem(SORT_CRITERIA_STORAGE_TAG);
+        sessionStorage.removeItem(FILTER_CRITERIA_STORAGE_TAG);
+        sessionStorage.removeItem(TAB_FILTER_CRITERIA_STORAGE_TAG);
+        sessionStorage.removeItem(PROJECT_VIEW_PREFERENCES_STORAGE_TAG);
+      });
+    }
     logoutRequest.current.then(
       () => {
         if (active) navigate("/login");
