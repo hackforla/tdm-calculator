@@ -16,7 +16,7 @@ const MaskedInput = props => {
     if (autoFocus) {
       inputRef.current.focus();
     }
-  }, [cursorPosition]); // Re-run when the selection state changes
+  }, [cursorPosition, autoFocus]); // Re-run when the selection state changes
 
   const mergeMaskWithValue = value => {
     const digits = value.replace(/\D/g, "");

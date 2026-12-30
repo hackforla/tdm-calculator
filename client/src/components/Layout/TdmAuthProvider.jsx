@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import PropTypes from "prop-types";
 import UserContext from "../../contexts/UserContext";
 
@@ -34,7 +34,9 @@ const TdmAuthProvider = ({ children }) => {
     return () => clearInterval(intervalId); // Cleanup on unmount
   });
 
-  const updateAccount = userAccount => {
+  // Kept stable across renders so consumers can list it as an effect
+  // dependency without re-running the effect on every provider render.
+  const updateAccount = useCallback(userAccount => {
     /*
       Storing user account object in Local Storage as well as state allows the
       login session to persist across browser sessions. It also allows a deep
@@ -42,7 +44,7 @@ const TdmAuthProvider = ({ children }) => {
      */
     localStorage.setItem("currentUser", JSON.stringify(userAccount));
     setAccount(userAccount);
-  };
+  }, []);
 
   return (
     <UserContext.Provider value={{ account, updateAccount }}>
