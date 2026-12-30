@@ -1,5 +1,6 @@
 import React, { useEffect } from "react";
-import { createUseStyles, useTheme } from "react-jss";
+import { useTheme } from "react-jss";
+import useSecurityPageStyles from "./SecurityPageStyles";
 import { useNavigate } from "react-router-dom";
 import * as projectService from "../../services/project.service";
 import { formatDate } from "helpers/util";
@@ -33,113 +34,6 @@ const DEFAULT_FILTER_CRITERIA = {
   endDateSubmitted: null
 };
 
-const useStyles = createUseStyles(theme => ({
-  main: {
-    display: "flex",
-    flexDirection: "column",
-    justifyContent: "flex-start",
-    alignItems: "center",
-    margin: "auto",
-    width: "100%"
-  },
-  tableContainer: {
-    overflow: "auto", // changed to allow Universal Select to show above the page container when expanded
-    width: "calc(95vw - 20px)",
-    margin: "10px 0px",
-    height: "calc(90vh - 300px)"
-  },
-  tableContainerTrueEmpty: {
-    display: "flex",
-    flexDirection: "column",
-    "& > table": {
-      flexShrink: 0
-    }
-  },
-  tableContainerNoMatch: {
-    display: "flex",
-    flexDirection: "column",
-    overflow: "hidden"
-  },
-  tableHeaderScroller: {
-    overflow: "auto",
-    flex: "0 0 auto",
-    width: "100%"
-  },
-  searchBarWrapper: {
-    alignSelf: "center"
-  },
-  paginationFooter: {
-    margin: "1rem"
-  },
-  table: {
-    minWidth: "100rem",
-    width: "100%",
-    tableLayout: "fixed"
-  },
-  tr: {
-    margin: "0.5em"
-  },
-  td: {
-    textAlign: "left"
-  },
-  thead: {
-    position: "sticky",
-    top: 0,
-    zIndex: 1,
-    fontWeight: "bold",
-    backgroundColor: theme.colorDarkNavy,
-    color: theme.colorWhite,
-    "& tr th": {
-      padding: ".4em"
-    }
-  },
-  tbody: {
-    background: theme.colorWhite,
-    "& tr": {
-      borderBottom: `1px solid ${theme.colorMediumGray}`
-    },
-    "& tr td": {
-      padding: "12px",
-      verticalAlign: "top"
-    },
-    "& tr th": {
-      padding: "12px",
-      verticalAlign: "top"
-    },
-    "& tr:hover": {
-      background: theme.colorDeselect
-    }
-  },
-  emptyStateRegion: {
-    boxSizing: "border-box",
-    width: "100%",
-    flex: "1 1 auto",
-    minHeight: 0,
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: "16px",
-    padding: "16px 4px"
-  },
-  emptyStateIcon: {
-    width: "28px",
-    height: "28px",
-    color: theme.colorPrintBlack,
-    flexShrink: 0
-  },
-  emptyStatePrimary: {
-    ...theme.typography.heading3,
-    lineHeight: "23px",
-    color: theme.colorPrintBlack,
-    margin: 0
-  },
-  emptyStateNoMatch: {
-    textAlign: "center",
-    maxWidth: "100%"
-  }
-}));
-
 const columnMetaData = [
   COLUMNS.status("10rem"),
   COLUMNS.id,
@@ -162,18 +56,15 @@ const fullName = (lastName, firstName) =>
 const toProjectRow = d => ({
   ...d,
   author: fullName(d.authorLastName, d.authorFirstName),
-  // assignee: fullName(d.assignedLastName, d.assignedFirstName),
-  // statuser: fullName(d.statuserLastName, d.statuserFirstName),
-  // droName: d.droName || "-",
-  idFormatted: formatId(d.id)
-  // alternative: JSON.parse(d.formInputs).VERSION_NO || ""
+  idFormatted: formatId(d.id),
+  alternative: JSON.parse(d.formInputs).VERSION_NO || ""
 });
 
 // Rendered as the "Archived Plans" tab of the Security page
 const ProjectsArchive = () => {
   // const [archivedProjects, setArchivedProjects] = useState([]);
   const theme = useTheme();
-  const classes = useStyles(theme);
+  const classes = useSecurityPageStyles(theme);
   const navigate = useNavigate();
 
   const fetchProjects = async () => {
@@ -213,10 +104,10 @@ const ProjectsArchive = () => {
   }, []);
 
   // A successful fetch that returned nothing: the account has no submissions.
-  const hasNoProjects = status === "success" && projects.length === 0;
+  const hasNoRows = status === "success" && projects.length === 0;
 
   // There are submissions, but the search and filters hide all of them.
-  const hasNoMatchingProjects =
+  const hasNoMatchingRows =
     status === "success" && projects.length > 0 && sortedRows.length === 0;
 
   const table = (
@@ -227,37 +118,23 @@ const ProjectsArchive = () => {
         grid={grid}
         // calculations={calculations}
         theadClassName={classes.thead}
-        trClassName={classes.tr}
-        thClassName={classes.stickyTh}
       />
       <tbody className={classes.tbody}>
         {currentRows.map(project => (
           <tr key={project.id}>
-            <Td className={classes.td}>
+            <Td>
               <span style={{ display: "flex" }}>
                 {project.dateSnapshotted ? "Snapshot" : "Draft"}{" "}
               </span>
             </Td>
-            <Td className={classes.td}>{project.idFormatted}</Td>
-            <TdExpandable className={classes.td}>{project.name}</TdExpandable>
-            <TdExpandable className={classes.td}>
-              {project.projectName}
-            </TdExpandable>
-            <TdExpandable className={classes.td}>
-              {project.address}
-            </TdExpandable>
-            <TdExpandable
-              className={classes.td}
-            >{`${project.lastName}, ${project.firstName}`}</TdExpandable>
-            <Td className={classes.td} style={{ minWidth: "5rem" }}>
-              {formatDate(project.dateCreated)}
-            </Td>
-            <Td className={classes.td} style={{ minWidth: "5rem" }}>
-              {formatDate(project.dateModified)}
-            </Td>
-            <Td className={classes.td} style={{ minWidth: "5rem" }}>
-              {formatDate(project.archivedAt)}
-            </Td>
+            <Td>{project.idFormatted}</Td>
+            <TdExpandable>{project.name}</TdExpandable>
+            <TdExpandable>{project.projectName}</TdExpandable>
+            <TdExpandable>{project.address}</TdExpandable>
+            <TdExpandable>{`${project.lastName}, ${project.firstName}`}</TdExpandable>
+            <Td>{formatDate(project.dateCreated)}</Td>
+            <Td>{formatDate(project.dateModified)}</Td>
+            <Td>{formatDate(project.archivedAt)}</Td>
           </tr>
         ))}
       </tbody>
@@ -266,32 +143,9 @@ const ProjectsArchive = () => {
 
   return (
     <div className={classes.main}>
-      <div
-        style={{
-          display: currentRows.length > 0 ? "flex" : "none",
-          flexDirection: "row",
-          justifyContent: "flex-start",
-          width: "100vw"
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "row",
-            alignSelf: "center",
-            justifyContent: "center",
-            flexBasis: "33%"
-          }}
-        ></div>
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "row",
-            alignSelf: "center",
-            justifyContent: "center",
-            flexBasis: "33%"
-          }}
-        >
+      <div className={classes.toolbarContainer}>
+        <div className={classes.toolbarLeft}></div>
+        <div className={classes.searchFieldContainer}>
           <TableSearchField
             id="filterText"
             label="Search submissions"
@@ -317,19 +171,19 @@ const ProjectsArchive = () => {
       <div>
         <div
           className={
-            hasNoMatchingProjects
+            hasNoMatchingRows
               ? `${classes.tableContainer} ${classes.tableContainerNoMatch}`
-              : hasNoProjects
+              : hasNoRows
                 ? `${classes.tableContainer} ${classes.tableContainerTrueEmpty}`
                 : classes.tableContainer
           }
         >
-          {hasNoMatchingProjects ? (
+          {hasNoMatchingRows ? (
             <div className={classes.tableHeaderScroller}>{table}</div>
           ) : (
             table
           )}
-          {hasNoMatchingProjects && (
+          {hasNoMatchingRows && (
             <div className={classes.emptyStateRegion}>
               <MdOutlineSearchOff
                 className={classes.emptyStateIcon}
@@ -342,7 +196,7 @@ const ProjectsArchive = () => {
               </div>
             </div>
           )}
-          {hasNoProjects && (
+          {hasNoRows && (
             <div className={classes.emptyStateRegion}>
               <div className={classes.emptyStatePrimary}>
                 There are no archived TDM Plans.
@@ -354,7 +208,7 @@ const ProjectsArchive = () => {
           <GridPagination
             pagination={grid}
             // An empty account still shows page "1", not "0"
-            totalRows={hasNoProjects ? 1 : sortedRows.length}
+            totalRows={hasNoRows ? 1 : sortedRows.length}
             className={classes.paginationFooter}
           />
         )}

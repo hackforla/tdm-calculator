@@ -52,54 +52,54 @@ export const COLUMNS = {
     id: "numberOfProjects",
     label: "# of TDM Plans",
     popupType: COLUMN_TYPE.NUMBER,
-    colWidth: "12rem"
+    colWidth: "10rem"
   },
   isAdmin: {
     id: "isAdmin",
     label: "Admin",
     popupType: COLUMN_TYPE.BOOLEAN,
-    colWidth: "5rem"
+    colWidth: "8rem"
   },
   isSecurityAdmin: {
     id: "isSecurityAdmin",
     label: "Security Admin",
     popupType: COLUMN_TYPE.BOOLEAN,
-    colWidth: "5rem"
+    colWidth: "8rem"
   },
   isDro: {
     id: "isDro",
     label: "Dev. Review Office",
     popupType: COLUMN_TYPE.BOOLEAN,
-    colWidth: "5rem"
+    colWidth: "8rem"
   },
   emailConfirmed: {
     id: "emailConfirmed",
     label: "Email Confirmed",
     popupType: COLUMN_TYPE.BOOLEAN,
-    colWidth: "5rem"
+    colWidth: "8rem"
   },
   dateCreated: {
     id: "dateCreated",
     label: "Registered",
     popupType: COLUMN_TYPE.DATETIME,
-    colWidth: "12rem"
+    colWidth: "10rem"
   },
   lastLoginDate: {
     id: "lastLoginDate",
     label: "Last Active",
     popupType: COLUMN_TYPE.DATETIME,
-    colWidth: "12rem"
+    colWidth: "10rem"
   },
   numberOfSubmissions: {
     id: "numberOfSubmissions",
     label: "# of Submissions",
     popupType: COLUMN_TYPE.NUMBER,
-    colWidth: "8rem"
+    colWidth: "10rem"
   },
   dateArchived: {
     id: "archivedAt",
     label: "Archived",
     popupType: COLUMN_TYPE.DATETIME,
-    colWidth: "12rem"
+    colWidth: "10rem"
   }
 };

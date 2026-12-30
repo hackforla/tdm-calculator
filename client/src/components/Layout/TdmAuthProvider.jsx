@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import PropTypes from "prop-types";
 import UserContext from "../../contexts/UserContext";
 
@@ -34,8 +34,7 @@ const TdmAuthProvider = ({ children }) => {
     return () => clearInterval(intervalId); // Cleanup on unmount
   });
 
-  // Kept stable across renders so consumers can list it as an effect
-  // dependency without re-running the effect on every provider render.
+  // Stable across renders, so consumers can list it as an effect dependency
   const updateAccount = useCallback(userAccount => {
     /*
       Storing user account object in Local Storage as well as state allows the
@@ -46,10 +45,13 @@ const TdmAuthProvider = ({ children }) => {
     setAccount(userAccount);
   }, []);
 
+  const contextValue = useMemo(
+    () => ({ account, updateAccount }),
+    [account, updateAccount]
+  );
+
   return (
-    <UserContext.Provider value={{ account, updateAccount }}>
-      {children}
-    </UserContext.Provider>
+    <UserContext.Provider value={contextValue}>{children}</UserContext.Provider>
   );
 };
 

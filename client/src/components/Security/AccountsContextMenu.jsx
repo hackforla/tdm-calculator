@@ -15,7 +15,7 @@ const useStyles = createUseStyles({
   listItemIcon: { marginRight: "0.3rem" }
 });
 
-const RolesContextMenu = ({ user, handleArchiveUser }) => {
+const AccountsContextMenu = ({ user, handleArchiveUser }) => {
   const classes = useStyles();
 
   return (
@@ -36,9 +36,9 @@ const RolesContextMenu = ({ user, handleArchiveUser }) => {
   );
 };
 
-RolesContextMenu.propTypes = {
+AccountsContextMenu.propTypes = {
   user: PropTypes.object,
   handleArchiveUser: PropTypes.func
 };
 
-export default RolesContextMenu;
+export default AccountsContextMenu;

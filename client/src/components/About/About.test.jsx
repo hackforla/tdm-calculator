@@ -18,19 +18,20 @@ import About from "./About";
 jest.mock("../../services/about.service");
 jest.mock("../../services/account.service");
 jest.mock("components/UI/QuillEditor", () => {
+  // jest.mock factories can't use imports from outside their scope
   const PropTypes = require("prop-types");
-  const MockQuillEditor = ({ value, onChange }) => (
+  const QuillEditor = ({ value, onChange }) => (
     <textarea
       aria-label="Content"
       value={value}
       onChange={event => onChange(event.target.value)}
     />
   );
-  MockQuillEditor.propTypes = {
+  QuillEditor.propTypes = {
     value: PropTypes.string,
     onChange: PropTypes.func.isRequired
   };
-  return { QuillEditor: MockQuillEditor };
+  return { QuillEditor };
 });
 
 const originalItems = [

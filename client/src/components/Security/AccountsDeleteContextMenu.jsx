@@ -22,7 +22,7 @@ const useStyles = createUseStyles({
   listItemIcon: { width: "24px" }
 });
 
-const RolesDeleteContextMenu = ({
+const AccountsDeleteContextMenu = ({
   user,
   handleDeleteArchivedAccountModalOpen
 }) => {
@@ -47,9 +47,9 @@ const RolesDeleteContextMenu = ({
   );
 };
 
-RolesDeleteContextMenu.propTypes = {
+AccountsDeleteContextMenu.propTypes = {
   user: PropTypes.object,
   handleDeleteArchivedAccountModalOpen: PropTypes.func
 };
 
-export default RolesDeleteContextMenu;
+export default AccountsDeleteContextMenu;
