@@ -52,6 +52,7 @@ const ModalDialog = forwardRef(
       underlayClickExits = false,
       escapeExits = true,
       title = "Title Text",
+      closeBoxColor,
       style = {}
     },
     ref
@@ -83,7 +84,11 @@ const ModalDialog = forwardRef(
         <div ref={ref} style={{ position: "relative" }}>
           {omitCloseBox ? null : (
             <div className={classes.buttonFlexBox}>
-              <CloseBox onClick={onClose} aria-label={`Close ${title} modal`} />
+              <CloseBox
+                onClick={onClose}
+                aria-label={`Close ${title} modal`}
+                style={closeBoxColor ? { color: closeBoxColor } : undefined}
+              />
             </div>
           )}
           {children}
@@ -103,6 +108,7 @@ ModalDialog.propTypes = {
   underlayClickExits: PropTypes.bool,
   escapeExits: PropTypes.bool,
   title: PropTypes.string,
+  closeBoxColor: PropTypes.string,
   style: PropTypes.object
 };
 

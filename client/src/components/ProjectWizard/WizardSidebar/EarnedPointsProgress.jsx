@@ -180,7 +180,12 @@ const EarnedPointsProgress = ({ rulesConfig }) => {
             return (
               <div id={popupContentId} style={{ margin: "1rem" }}>
                 <CloseBox
-                  style={{ position: "absolute", top: "0", right: "0" }}
+                  style={{
+                    color: theme.colorLADOTBlack,
+                    position: "absolute",
+                    top: "0",
+                    right: "0"
+                  }}
                   onClick={close}
                 />
                 {/* DangerouslySetInnerHtml was clean here with DomPurify.  

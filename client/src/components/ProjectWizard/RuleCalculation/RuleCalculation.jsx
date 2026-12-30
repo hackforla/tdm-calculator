@@ -10,6 +10,7 @@ import { useReplaceAriaAttribute } from "hooks/useReplaceAriaAttribute";
 
 const useStyles = createUseStyles(theme => ({
   closeBox: {
+    color: theme.colorLADOTBlack,
     position: "absolute",
     top: "0",
     right: "0"
