@@ -23,6 +23,9 @@ const useStyles = createUseStyles(theme => ({
       color: theme.colorCritical
     }
   },
+  inputRow: {
+    whiteSpace: "nowrap"
+  },
   input: {
     ...theme.typography.heading2,
     padding: "8px 4em 8px 8px",
@@ -95,7 +98,7 @@ const ParkingProvidedRuleInput = ({ rule, onInputChange, resetProject }) => {
         {name}
       </label>
       <div>
-        <div>
+        <div className={classes.inputRow}>
           <input
             className={classes.input}
             autoFocus
