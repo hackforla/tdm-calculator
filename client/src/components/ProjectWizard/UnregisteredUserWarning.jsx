@@ -37,7 +37,7 @@ const UnregisteredUserWarning = ({ onClose }) => {
         <CloseBox
           style={{
             backgroundColor: "transparent",
-            color: theme.colorGray,
+            color: theme.colorLADOTBlack,
             border: "none",
             position: "absolute",
             top: "0.25rem",

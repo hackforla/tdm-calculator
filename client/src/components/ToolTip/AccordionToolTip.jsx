@@ -34,7 +34,7 @@ const useStyles = createUseStyles(theme => ({
     right: "0"
   },
   closeButton: {
-    color: theme.colorDarkGray,
+    color: theme.colorLADOTBlack,
     float: "right",
     marginTop: "-0.75rem",
     marginRight: "-0.750rem",
@@ -245,6 +245,7 @@ const AccordionToolTip = ({
         underlayClickExits={true}
         escapeExits={true}
         title="Edit tooltip"
+        closeBoxColor={theme.colorLADOTBlack}
       >
         <div className={clsx(classes.modalContent)}>
           <h3 className={clsx(classes.modalTitle)}>Edit tooltip</h3>

@@ -1,6 +1,6 @@
 import React from "react";
 import PropTypes from "prop-types";
-import { createUseStyles } from "react-jss";
+import { createUseStyles, useTheme } from "react-jss";
 import ToolTipIcon from "../../ToolTip/ToolTipIcon";
 import clsx from "clsx";
 import Popup from "reactjs-popup";
@@ -35,6 +35,7 @@ const useStyles = createUseStyles({
 });
 
 const SidebarProjectLevel = ({ level, rules }) => {
+  const theme = useTheme();
   const classes = useStyles();
   const tipText = `<p>${rules[0]?.description}</p>`;
   // Sanitize DangerouslySetInnerHtml with DomPurify
@@ -81,7 +82,12 @@ const SidebarProjectLevel = ({ level, rules }) => {
               return (
                 <div id={popupContentId} style={{ margin: "1rem" }}>
                   <CloseBox
-                    style={{ position: "absolute", top: "0", right: "0" }}
+                    style={{
+                      color: theme.colorLADOTBlack,
+                      position: "absolute",
+                      top: "0",
+                      right: "0"
+                    }}
                     onClick={close}
                   />
                   {/* DangerouslySetInnerHtml was clean here with DomPurify.  
