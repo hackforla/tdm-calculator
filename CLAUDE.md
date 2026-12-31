@@ -20,7 +20,7 @@ Server (`cd server`):
 - `npm test`: Jest + supertest integration tests. **Requires Docker**: global setup starts an MSSQL container via Testcontainers on host port 1450, creates `tdmtestdb`, runs all Flyway migrations, and backs it up; each test file restores that backup in `beforeAll`. Test env vars are hard-coded in `_jest-setup_/utils/env-setup.js` (not `.env`).
 - Single test file: `npx jest __tests__/project.test.js --runInBand --forceExit` (keep `--runInBand`; suites share one DB)
 - `npm run lint` / `npm run lint:fix`
-- `npm run flyway:migrate` (also `info`, `validate`, `repair`, `clean`): applies `db/migration` to the DB configured in `server/.env`
+- `npm run flyway:migrate` (also `info`, `validate`, `repair`, `clean`): applies `db/migration` to the DB configured in `server/.env`. The first run downloads the pinned Flyway CLI (`FLYWAY_VERSION` in `db/flyway-install.js`, ~570 MB) into the git-ignored `server/.flyway`; `npm run flyway:install` does just that step
 - `./db/create-migration`: creates a new timestamped migration file `V{YYYYMMDD}.{hhmm}__edit_this_description....sql`; rename the description (convention: end with the issue number, e.g. `..._3247.sql`)
 
 Client (`cd client`):
@@ -43,7 +43,7 @@ Request flow per resource: `app/routes/*.routes.js` → `app/controllers/*.contr
 - OpenAPI docs: JSDoc `@openapi` comments in route files plus `app/docs/`. They are served at `/api-docs` only when `ENABLE_API_DOCS=true`, outside production, and to admins.
 
 ### Database (`server/db/`)
-Flyway migrations (`db/migration`, run through `node-flywaydb`) are the source of truth for the schema, the stored procedures (usually `CREATE OR ALTER PROCEDURE`), **and the calculation rules data**. Never edit an existing migration. Always add a new one. Baseline version `0002` must not change.
+Flyway migrations (`db/migration`, run by `db/flyway.js` with the official Flyway CLI) are the source of truth for the schema, the stored procedures (usually `CREATE OR ALTER PROCEDURE`), **and the calculation rules data**. Never edit an existing migration. Always add a new one. Baseline version `0002` must not change.
 
 ### Calculation model
 The calculation logic is data-driven. Rules live in the `CalculationRule` table, and each `Calculation` row is one guidelines version. A rule has a `code`, `category` (input, measure, calculation, ...), `value`, `choices`, and JavaScript **function-body strings** (`functionBody`, `displayFunctionBody`, `validationFunctionBody`, `calcCode` references) that use `<<RULE_CODE>>` tokens. Changing calculator behavior (points, tooltips, land uses, strategies) is therefore usually a SQL migration that updates rule rows, not a JS change.

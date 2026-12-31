@@ -17,6 +17,8 @@ cypress/screenshots
 cypress/videos
 server/report.json
 server/report.html
+# Flyway command-line tool, installed by server/db/flyway-install.js
+server/.flyway/
 **/db_table_csv/*.csv
 
 ### Linux ###

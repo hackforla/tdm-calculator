@@ -1,13 +1,16 @@
 // Cross-platform launcher for Flyway, used by the flyway:* npm scripts.
 //
-// node-flywaydb always downloads the x64 build of Flyway, whose launcher script
-// insists on its bundled x64 Java, so it fails on systems that cannot run x64
-// binaries (e.g., arm64 Linux containers). Flyway itself is pure Java, so we let
-// node-flywaydb download it, then run it with the first Java that works here.
+// db/flyway-install.js installs a pinned version of the official Flyway
+// command-line tool. We run its Java directly, not its flyway/flyway.cmd
+// scripts, so that:
+// - no shell is involved, and special characters in the database url or
+//   password need no escaping;
+// - platforms with no Java-bundled Flyway build (e.g., arm64 Linux) can use
+//   the first Java that works here.
 
 const path = require("path");
 const { spawn, spawnSync } = require("child_process");
-const { ensureArtifacts } = require("node-flywaydb/lib/download");
+const { ensureFlyway, describe } = require("./flyway-install");
 
 const COMMANDS = ["migrate", "info", "validate", "repair", "clean"];
 const isWindows = process.platform === "win32";
@@ -29,64 +32,82 @@ const findJava = (installDir, env) =>
       spawnSync(java, ["-version"], { env, timeout: 30000 }).status === 0
   );
 
-// Same classpath and JVM options as Flyway's own launcher scripts
+// Same classpath and JVM options as the flyway and flyway.cmd scripts that
+// come with Flyway. Check them again after changing the Flyway version.
 const getJavaArgs = (installDir, env) => {
   const classpath = [
     env.CLASSPATH,
     ...[
       ["lib"],
       ["lib", "aad"],
+      ["lib", "mcp"],
+      ["lib", "agents"],
+      ["lib", "plugins"],
       ["lib", "oracle_wallet"],
-      ["lib", "community"],
+      ["lib", "flyway"],
+      ["lib", "netty"],
       ["drivers"],
-      ["drivers", "gcp"]
+      ["drivers", "aws"],
+      ["drivers", "cassandra"],
+      ["drivers", "couchbase"],
+      ["drivers", "mongo"]
     ].map(dir => path.join(installDir, ...dir, "*"))
   ]
     .filter(Boolean)
     .join(path.delimiter);
 
   return [
+    "--enable-native-access=ALL-UNNAMED",
+    "-XX:-UseBASE64Intrinsics",
+    ...(process.platform === "linux"
+      ? []
+      : [`-Djava.library.path=${path.join(installDir, "native")}`]),
     ...(env.JAVA_ARGS || "").split(/\s+/).filter(Boolean),
-    process.platform === "linux"
-      ? "-Djava.security.egd=file:/dev/../dev/urandom"
-      : `-Djava.library.path=${path.join(installDir, "native")}`,
     "-cp",
     classpath,
     "org.flywaydb.commandline.Main"
   ];
 };
 
-const run = command => {
+const run = async command => {
   const config = require("./flyway-config.js")();
 
-  ensureArtifacts(config, (err, flywayBin) => {
-    if (err) {
-      return fail(`Unable to download Flyway: ${err.message || err}`);
-    }
+  let installDir;
+  try {
+    installDir = await ensureFlyway();
+  } catch (error) {
+    return fail(`Unable to install Flyway: ${describe(error)}`);
+  }
 
-    const installDir = path.dirname(flywayBin);
-    const env = { ...process.env, ...config.env };
-    const java = findJava(installDir, env);
-    if (!java) {
-      return fail(
-        "The Java bundled with Flyway does not run on this system, and no other " +
-          "Java was found. Install Java 17 or later and set JAVA_HOME."
-      );
-    }
+  // The credentials go to Flyway as environment variables, not command-line
+  // arguments, so they don't show in process listings.
+  const { user, password, ...settings } = config.flywayArgs;
+  const env = {
+    ...process.env,
+    // Flyway sends usage data to Redgate unless this is set
+    REDGATE_DISABLE_TELEMETRY: "true",
+    ...(user !== undefined && { FLYWAY_USER: user }),
+    ...(password !== undefined && { FLYWAY_PASSWORD: password })
+  };
 
-    const flywayArgs = Object.entries(config.flywayArgs).map(
-      ([key, value]) => `-${key}=${value}`
+  const java = findJava(installDir, env);
+  if (!java) {
+    return fail(
+      "No Java was found that runs on this system. Install Java 17 or later " +
+        "and set JAVA_HOME."
     );
+  }
 
-    // Run Java without a shell, so special characters in the database url or
-    // password need no escaping.
-    spawn(java, [...getJavaArgs(installDir, env), ...flywayArgs, command], {
-      env,
-      stdio: "inherit"
-    })
-      .on("error", error => fail(`Unable to start Flyway: ${error.code}`))
-      .on("close", code => process.exit(code === null ? 1 : code));
-  });
+  const flywayArgs = Object.entries(settings).map(
+    ([key, value]) => `-${key}=${value}`
+  );
+
+  spawn(java, [...getJavaArgs(installDir, env), ...flywayArgs, command], {
+    env,
+    stdio: "inherit"
+  })
+    .on("error", error => fail(`Unable to start Flyway: ${error.code}`))
+    .on("close", code => process.exit(code === null ? 1 : code));
 };
 
 const command = process.argv[2];

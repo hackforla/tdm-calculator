@@ -31,6 +31,8 @@ Step 2: Run
 npm run flyway:migrate
 ```
 
+The first run on a machine downloads the pinned version of the Flyway command-line tool (about 570 MB) into `server/.flyway`. On systems without a Java-bundled Flyway download, such as arm64 Linux, Java 17 or later must be installed first.
+
 Hopefully, you will see console output that either indicates there were no migrations to be run, or that the migrations ran successfully, and a certain
 number of migrations were applied.
 
