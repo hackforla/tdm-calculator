@@ -37,7 +37,7 @@
     "helmet": "^8.1.0",
     "jsdom": "27.4.0",
     "jsonwebtoken": "^9.0.2",
-    "mssql": "^11.0.1",
+    "mssql": "^12.8.4",
     "node-cron": "^4.6.0",
     "node-flywaydb": "^3.0.7",
     "nodemailer": "^10.1.4",
