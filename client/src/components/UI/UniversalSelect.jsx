@@ -78,8 +78,6 @@ export default function UniversalSelect({
       options={options}
       maxMenuHeight={maxMenuHeight}
       menuPlacement="auto"
-      menuPortalTarget={document.body}
-      menuPosition={"fixed"}
       styles={{
         container: (provided, state) => ({
           ...provided,
