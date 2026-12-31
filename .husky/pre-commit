@@ -1,1 +1,1 @@
-lerna run lint
+npm  run lint

@@ -3,7 +3,7 @@
   "version": "0.2.85",
   "private": true,
   "scripts": {
-    "lint": "lerna run lint",
+    "lint": "npm --prefix client run lint && npm --prefix server run lint",
     "release-notes": "gren release --override",
     "start": "concurrently --names \"BACKEND,FRONTEND\" -c \"bgBlue.bold,bgMagenta.bold\" \"npm run start:backend\" \"npm run start:frontend\" ",
     "start:backend": "cd ./server && npm start",
@@ -18,8 +18,7 @@
     "@cspell/cspell-json-reporter": "^8.19.2",
     "concurrently": "^9.1.2",
     "cspell": "^8.19.2",
-    "husky": "^9.1.7",
-    "lerna": "^10.0.1"
+    "husky": "^9.1.7"
   },
   "volta": {
     "node": "24.11.0"
