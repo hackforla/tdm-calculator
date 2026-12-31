@@ -25,6 +25,18 @@ jobs:
       run: npm install
       working-directory: server
 
+    # The pinned Flyway CLI is a ~590 MB download; reuse it until
+    # server/db/flyway-install.js (its version and checksums) changes.
+    - name: Cache Flyway
+      uses: actions/cache@v6
+      with:
+        path: server/.flyway
+        key: flyway-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('server/db/flyway-install.js') }}
+
+    - name: Install Flyway
+      run: npm run flyway:install
+      working-directory: server
+
     - name: Run tests
       run: npm test
       working-directory: server

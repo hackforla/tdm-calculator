@@ -277,7 +277,7 @@ To connect with DBeaver:
 
 ## Working with Migrations
 
-In order to make changes to the database schema or reference data, you will need to write SQL or Transact-SQL scripts and test them in your local database. When the scripts are ready, you can create a migration file in the `/db/migration` directory with those SQL scripts and submit a pull request with your changes. We are using a node [wrapper library](https://www.npmjs.com/package/node-flywaydb) around the [Flyway CLI tool](https://flywaydb.org/documentation/commandline/) to run our migrations.
+In order to make changes to the database schema or reference data, you will need to write SQL or Transact-SQL scripts and test them in your local database. When the scripts are ready, you can create a migration file in the `/db/migration` directory with those SQL scripts and submit a pull request with your changes. We use the official [Flyway command-line tool](https://documentation.red-gate.com/flyway/reference/usage/command-line) (Community edition, free) to run our migrations.
 
 > NOTE: It's important to never edit pre-existing migration files as it may cause the migrations to fail (due to different checksums)
 
@@ -307,7 +307,11 @@ The file uses the following naming convention `VYYYYMMDD.HHMM__*.sql`, e.g. `V20
 
 ### Testing Migration Files and Running Flyway Commands
 
-Because our [node library](https://www.npmjs.com/package/node-flywaydb) is simply [a wrapper](https://github.com/markgardner/node-flywaydb/blob/d80e8356cdb57d5660a99220c457a83fae00188a/bin/flyway.js) around the Flyway CLI, you can utilize some of the Flyway commands that we've set up:
+The `flyway:*` npm scripts in `/server` run a pinned version of the Flyway CLI, set in `FLYWAY_VERSION` in `server/db/flyway-install.js`. The first time one of them runs, it downloads that version into `server/.flyway` (about 570 MB, git-ignored); later runs reuse it. To download it ahead of time, run `npm run flyway:install` from `/server`.
+
+Flyway's downloads for Windows x64, Linux x64 and macOS (Intel and Apple silicon) include Java. On other systems, such as arm64 Linux, install Java 17 or later and set `JAVA_HOME`.
+
+These are the Flyway commands that we've set up:
 
 - `npm run flyway:migrate` will run your migration file on your local database. (This is the main one you will use.)
   - It will migrate the schema to the latest version.
@@ -329,6 +333,7 @@ Because our [node library](https://www.npmjs.com/package/node-flywaydb) is simpl
 - `npm run flyway:clean`
 
   - Clean is a great help in development and test. It will effectively give you a fresh start, by wiping your configured schemas completely clean. All objects (tables, views, procedures, …) will be dropped.
+  - Flyway disables clean by default (its `cleanDisabled` setting), so this command reports an error unless that setting is turned off.
 
   > Needless to say: do not use against the production DB!
 

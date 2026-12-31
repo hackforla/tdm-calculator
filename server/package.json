@@ -20,6 +20,7 @@
     "flyway:repair": "node ./db/flyway.js repair",
     "flyway:info": "node ./db/flyway.js info",
     "flyway:validate": "node ./db/flyway.js validate",
+    "flyway:install": "node ./db/flyway-install.js",
     "spellcheck_db": "node \"./db/spelling_test/spelling_test.js\" && npx cspell --config ../cspell.json \"./db/spelling_test/db_table_csv/*.csv\" --no-progress --no-exit-code"
   },
   "author": "Hack for LA",
@@ -39,7 +40,6 @@
     "jsonwebtoken": "^9.0.2",
     "mssql": "^12.8.4",
     "node-cron": "^4.6.0",
-    "node-flywaydb": "^3.0.7",
     "nodemailer": "^10.1.4",
     "path": "^0.12.7",
     "sanitize-html": "^2.18.2",
