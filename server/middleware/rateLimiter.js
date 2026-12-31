@@ -1,4 +1,4 @@
-const rateLimit = require("express-rate-limit");
+const { rateLimit } = require("express-rate-limit");
 
 const writeLimiter = rateLimit({
   windowMs: 1 * 60 * 1000, // 1 minutes
