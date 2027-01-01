@@ -39,8 +39,10 @@ Mailpit, and none of them leave your machine.
 the code on your machine as usual. File watching uses polling, because file
 change events don't reach containers through bind mounts from Windows.
 
-The containers don't use `server/.env`: their settings are in
-`docker-compose.yml`, and they never connect to the shared database.
+The server's settings are in `docker-compose.yml`, and they take precedence
+over `server/.env`. By default the server uses the local database container
+and never connects to the shared database. To use the shared database, see
+[Using the shared development database](#using-the-shared-development-database).
 
 ## Common tasks
 
@@ -59,6 +61,44 @@ After you add or update npm packages, rebuild that service's image
 
 To rebuild the database from the migrations, run `docker compose down -v`,
 then `docker compose up`.
+
+## Using the shared development database
+
+To run the server and client containers against the shared development
+database instead of the local database container, add
+`docker-compose.shared-db.yml`:
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.shared-db.yml up --build
+```
+
+- The database settings (`SQL_*`) come from `server/.env`: fill them in as
+  Option 1 in `server/.env.example` describes, with the values from the
+  team's shared docs. It fails to start if `server/.env` doesn't exist.
+- The local `db`, `db-init` and `db-migrate` containers don't start, so
+  Flyway never runs against the shared database.
+- Everything else is as in local mode. Email still goes to Mailpit, so the
+  app never sends real email, and the job that deletes inactive accounts
+  stays off.
+- You work with real shared data: projects and accounts you create or change
+  are visible to the rest of the team.
+
+To switch back, run plain `docker compose up`: the server is recreated with
+the local database settings.
+
+To stop, use plain `docker compose down`. With the `-f` options, `down`
+leaves the local database containers running if they were started earlier.
+
+To avoid typing the `-f` options every time, set `COMPOSE_FILE` in the
+git-ignored `.env` file at the repo root. The separator is `;` on Windows and
+`:` on macOS and Linux:
+
+```sh
+COMPOSE_FILE=docker-compose.yml;docker-compose.shared-db.yml
+```
+
+Then `docker compose up` and `docker compose down` use the shared database
+until you remove that line.
 
 ## Settings
 
