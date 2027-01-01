@@ -1,0 +1,40 @@
+# Runs the server container against the shared development database instead
+# of the local database container. Use it on top of docker-compose.yml:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.shared-db.yml up --build
+#
+# The database settings (SQL_*) come from server/.env, as when you run the
+# server without Docker (see server/.env.example, Option 1). Everything else
+# stays as in docker-compose.yml: email still goes to Mailpit, and the job that
+# deletes inactive accounts stays off. See docs/docker.md.
+
+services:
+  server:
+    env_file:
+      - path: ./server/.env
+        required: true
+    # Drop the local database settings from docker-compose.yml, so the SQL_*
+    # values in server/.env are used
+    environment:
+      SQL_SERVER_NAME: !reset null
+      SQL_SERVER_PORT: !reset null
+      SQL_SERVER_INSTANCE: !reset null
+      SQL_DATABASE_NAME: !reset null
+      SQL_USER_NAME: !reset null
+      SQL_PASSWORD: !reset null
+      SQL_ENCRYPT: !reset null
+      SQL_TRUST_SERVER_CERTIFICATE: !reset null
+    # Don't wait for the local database
+    depends_on: !override
+      mailpit:
+        condition: service_started
+
+  # The local database containers only start when asked for with
+  # --profile local-db. This also keeps Flyway away from the shared database:
+  # its migrations are applied by the team, not from here.
+  db:
+    profiles: [local-db]
+  db-init:
+    profiles: [local-db]
+  db-migrate:
+    profiles: [local-db]

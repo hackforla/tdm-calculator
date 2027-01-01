@@ -5,6 +5,9 @@
 #   docker compose down           stop (the database is kept in a volume)
 #   docker compose down -v        stop and delete the database
 #
+# To use the shared development database instead of the local one:
+#   docker compose -f docker-compose.yml -f docker-compose.shared-db.yml up
+#
 # The defaults below can be overridden with environment variables or a
 # git-ignored .env file next to this one.
 
