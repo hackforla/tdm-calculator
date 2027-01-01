@@ -160,7 +160,10 @@ services:
   mailpit:
     image: axllent/mailpit:latest
     ports:
+      # Web page for reading the email
       - "${TDM_MAILPIT_HOST_PORT:-8025}:8025"
+      # SMTP, for a server run outside Docker (see server/.env.example)
+      - "${TDM_MAILPIT_SMTP_HOST_PORT:-1025}:1025"
 
 volumes:
   sqldata:

@@ -71,6 +71,7 @@ the repo root (git-ignored):
 | `TDM_SERVER_HOST_PORT`            | `5001`                          |
 | `TDM_DB_HOST_PORT`                | `1434`                          |
 | `TDM_MAILPIT_HOST_PORT`           | `8025`                          |
+| `TDM_MAILPIT_SMTP_HOST_PORT`      | `1025`                          |
 | `TDM_DB_NAME`                     | `tdmdev`                        |
 | `TDM_DB_PASSWORD`                 | `Dogfood1!`                     |
 | `TDM_JWT_SECRET`                  | a fixed development secret      |
