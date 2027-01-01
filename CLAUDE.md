@@ -60,7 +60,7 @@ The calculation logic is data-driven. Rules live in the `CalculationRule` table,
 
 ## Environment
 
-`server/.env` (see `server/.env.example`) holds SQL Server connection settings (`SQL_SERVER_NAME`, `SQL_SERVER_PORT` or `SQL_SERVER_INSTANCE`, `SQL_DATABASE_NAME`, ...), `JWT_SECRET`, email/SendGrid settings, and `CLIENT_URL`/`SERVER_URL`. Team members get the actual values from the team's shared docs. `client/.env` sets `VITE_ENV` (DEV/UAT/PROD).
+`server/.env` (see `server/.env.example`) holds SQL Server connection settings (`SQL_SERVER_NAME`, `SQL_SERVER_PORT` or `SQL_SERVER_INSTANCE`, `SQL_DATABASE_NAME`, ...), `JWT_SECRET`, `ALLOWED_ADMIN_EMAIL_DOMAINS` (required: the server crashes at startup without it), SMTP email settings (`SMTP_*`, sent with nodemailer), and `CLIENT_URL`. Team members get the actual values from the team's shared docs. `client/.env` sets `VITE_ENV` (DEV/UAT/PROD).
 
 ## Further docs
 
