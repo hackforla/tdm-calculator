@@ -1,2 +1,7 @@
+node_modules
 # Flyway command-line tool, installed by db/flyway-install.js
 .flyway
+.env
+logs
+report.html
+report.json

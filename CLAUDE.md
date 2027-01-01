@@ -28,6 +28,8 @@ Client (`cd client`):
 - `npm run build`, `npm run lint`, `npm run lint:fix`
 - `npm test`: Jest with jsdom (`jest.config.cjs`). Single test: `npx jest --config=jest.config.cjs src/services/tdm-engine.test.js`
 
+Docker: `docker compose up --build` at the root runs SQL Server, a one-time DB create + Flyway migrate (`redgate/flyway` image), the server, the client and Mailpit (catches email) in separate containers; see `docs/docker.md`.
+
 CI (`.github/workflows/tdm-server-tests.yml`) runs only the server tests. Formatting is Prettier with `trailingComma: "none"` and `arrowParens: "avoid"`.
 
 ## Architecture

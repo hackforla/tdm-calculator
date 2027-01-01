@@ -1,6 +1,14 @@
-FROM node:lts-slim
+# Development image for the API, used by docker-compose.yml at the repo root.
+# The source is bind-mounted over /usr/app at run time; only node_modules
+# comes from the image.
+FROM node:24-slim
+
 WORKDIR /usr/app
-COPY ./package.json ./
-RUN npm install
-COPY ./ ./
-CMD ["npm", "start"]
+
+COPY package.json package-lock.json ./
+RUN npm ci
+
+COPY . .
+
+EXPOSE 5001
+CMD ["npx", "nodemon", "server.js"]
