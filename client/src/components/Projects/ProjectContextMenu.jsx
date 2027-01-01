@@ -100,7 +100,7 @@ const ProjectContextMenu = ({
         >
           <MdEdit
             className={classes.listItemIcon}
-            alt={`Snapshot Project #${project.id} Icon`}
+            aria-hidden="true"
           />
           Rename Snapshot
         </li>
@@ -110,7 +110,7 @@ const ProjectContextMenu = ({
         <li className={classes.listItemDisabled}>
           <MdEdit
             className={classes.listItemIcon}
-            alt={`Snapshot Project #${project.id} Icon`}
+            aria-hidden="true"
           />
           Rename Snapshot
         </li>
@@ -123,7 +123,7 @@ const ProjectContextMenu = ({
         >
           <MdOutlineIosShare
             className={classes.listItemIcon}
-            alt={`Share Snapshot #${project.id} Icon`}
+            aria-hidden="true"
           />
           Share Snapshot
         </li>
@@ -136,7 +136,7 @@ const ProjectContextMenu = ({
         >
           <MdCameraAlt
             className={classes.listItemIcon}
-            alt={`Snapshot Project #${project.id} Icon`}
+            aria-hidden="true"
           />
           Convert to Snapshot
         </li>
@@ -152,7 +152,7 @@ const ProjectContextMenu = ({
         >
           <TbFileExport
             className={classes.listItemIcon}
-            alt={`Submit Project #${project.id} Icon`}
+            aria-hidden="true"
           />
           Submit Snapshot
         </li>
@@ -164,7 +164,7 @@ const ProjectContextMenu = ({
       >
         <MdPrint
           className={classes.listItemIcon}
-          alt={`Print Project #${project.id} Icon`}
+          aria-hidden="true"
         />
         Print Summary
       </li>
@@ -174,7 +174,7 @@ const ProjectContextMenu = ({
       >
         <FaFileCsv
           className={classes.listItemIcon}
-          alt={`Export Project #${project.id} as CSV Icon`}
+          aria-hidden="true"
         />
         Export as CSV
       </li>
@@ -184,7 +184,7 @@ const ProjectContextMenu = ({
       >
         <MdFileCopy
           className={classes.listItemIcon}
-          alt={`Duplicate Project #${project.id} Icon`}
+          aria-hidden="true"
         />
         Duplicate
       </li>
@@ -194,7 +194,7 @@ const ProjectContextMenu = ({
           <>
             <MdVisibility
               className={classes.listItemIcon}
-              alt={`Hide Project #${project.id} as CSV Icon`}
+              aria-hidden="true"
             />
             Unhide
           </>
@@ -202,7 +202,7 @@ const ProjectContextMenu = ({
           <>
             <MdVisibilityOff
               className={classes.listItemIcon}
-              alt={`Hide Project #${project.id} as CSV Icon`}
+              aria-hidden="true"
             />
             Hide
           </>
@@ -222,7 +222,7 @@ const ProjectContextMenu = ({
               <>
                 <MdRestoreFromTrash
                   className={classes.listItemIcon}
-                  alt="Restore Project from Trash Icon"
+                  aria-hidden="true"
                 />
                 Restore from Trash
               </>
@@ -231,7 +231,7 @@ const ProjectContextMenu = ({
                 <MdDelete
                   className={classes.listItemIcon}
                   style={{ color: theme.colorCritical }}
-                  alt="Delete Project Icon"
+                  aria-hidden="true"
                 />
                 <p style={{ color: theme.colorCritical, fontSize: 20 }}>
                   Delete
