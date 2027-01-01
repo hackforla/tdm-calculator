@@ -39,7 +39,7 @@ const ChecklistContent = () => {
       <h1 className={classes.heading1}>Checklist</h1>
       <p className={theme.typography.subHeading}>
         Listed below are the documents that you may need when using{" "}
-        <a href="/calculation">Create Project.</a>
+        <a href="/calculation">Create TDM Plan.</a>
       </p>
       <div>
         <article className={classes.mainBullet}>
