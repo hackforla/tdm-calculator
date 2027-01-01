@@ -1,6 +1,15 @@
-FROM node:alpine
-WORKDIR '/app'
-COPY package.json .
-RUN npm install
+# Development image for the client (Vite dev server), used by
+# docker-compose.yml at the repo root. The source is bind-mounted over
+# /usr/app at run time; only node_modules comes from the image.
+FROM node:24-slim
+
+WORKDIR /usr/app
+
+COPY package.json package-lock.json ./
+# Same peer-dependency handling as the production Dockerfile
+RUN npm ci --legacy-peer-deps
+
 COPY . .
-CMD ["npm", "run", "start"]
+
+EXPOSE 3000
+CMD ["npm", "start"]

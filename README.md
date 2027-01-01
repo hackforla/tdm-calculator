@@ -40,6 +40,7 @@ The City will benefit by having more time to review edge cases for building deve
 
 ## How to Contribute
 - To contribute to the code, see [Contributing](https://github.com/hackforla/tdm-calculator/wiki/Contributing-Code).
+- To run the whole app locally in Docker containers (client, server and database), see [Running the app with Docker Compose](docs/docker.md).
 - For internal server API docs, see [API Documentation](docs/api-documentation.md).
 
 1. Access the [Issues tab](https://github.com/hackforla/tdm-calculator/issues), click "New Issue", and use the bug issue template to report it:

@@ -1,0 +1,166 @@
+# Local development environment: SQL Server, the Express API and the Vite
+# client, each in its own container. See docs/docker.md.
+#
+#   docker compose up --build     start everything (http://localhost:3000)
+#   docker compose down           stop (the database is kept in a volume)
+#   docker compose down -v        stop and delete the database
+#
+# The defaults below can be overridden with environment variables or a
+# git-ignored .env file next to this one.
+
+name: tdm-calculator
+
+x-db-password: &db-password ${TDM_DB_PASSWORD:-Dogfood1!}
+x-db-name: &db-name ${TDM_DB_NAME:-tdmdev}
+
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-CU27-ubuntu-22.04
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Express
+      MSSQL_SA_PASSWORD: *db-password
+      # Used by sqlcmd in the health check
+      SQLCMDPASSWORD: *db-password
+    ports:
+      # Exposed on the host (default 1434, to stay clear of a native SQL
+      # Server on 1433), for Azure Data Studio, SSMS, etc.
+      - "${TDM_DB_HOST_PORT:-1434}:1433"
+    volumes:
+      - sqldata:/var/opt/mssql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -Q "SELECT 1" -b -o /dev/null
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  # Creates the database if it does not exist yet, then exits
+  db-init:
+    image: mcr.microsoft.com/mssql/server:2022-CU27-ubuntu-22.04
+    environment:
+      SQLCMDPASSWORD: *db-password
+      DB_NAME: *db-name
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >-
+        /opt/mssql-tools18/bin/sqlcmd -C -S db -U sa -b
+        -Q "IF DB_ID('$$DB_NAME') IS NULL CREATE DATABASE [$$DB_NAME]"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  # Applies server/db/migration with Flyway, then exits. Keep the image tag in
+  # step with FLYWAY_VERSION in server/db/flyway-install.js, and the settings
+  # in step with server/db/flyway-config.js.
+  db-migrate:
+    image: redgate/flyway:13.15.0
+    environment:
+      FLYWAY_URL: jdbc:sqlserver://db:1433;databaseName=${TDM_DB_NAME:-tdmdev};encrypt=false
+      FLYWAY_USER: sa
+      FLYWAY_PASSWORD: *db-password
+      FLYWAY_LOCATIONS: filesystem:/flyway/migration
+      FLYWAY_SQL_MIGRATION_SUFFIXES: .sql
+      FLYWAY_VALIDATE_MIGRATION_NAMING: "true"
+      FLYWAY_BASELINE_ON_MIGRATE: "true"
+      FLYWAY_BASELINE_VERSION: "0002"
+      FLYWAY_BASELINE_DESCRIPTION: setup_db_baseline_data_as_of_07012020
+      FLYWAY_REPORT_ENABLED: "false"
+      REDGATE_DISABLE_TELEMETRY: "true"
+    command: migrate
+    volumes:
+      - ./server/db/migration:/flyway/migration:ro
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    restart: "no"
+
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile.dev
+    environment:
+      PORT: 5001
+      SQL_SERVER_NAME: db
+      SQL_SERVER_PORT: 1433
+      SQL_SERVER_INSTANCE: ""
+      SQL_DATABASE_NAME: *db-name
+      SQL_USER_NAME: sa
+      SQL_PASSWORD: *db-password
+      SQL_ENCRYPT: "false"
+      SQL_TRUST_SERVER_CERTIFICATE: "true"
+      JWT_SECRET: ${TDM_JWT_SECRET:-local-docker-development-secret}
+      CLIENT_URL: http://localhost:${TDM_CLIENT_HOST_PORT:-3000}
+      SERVER_URL: http://localhost:${TDM_SERVER_HOST_PORT:-5001}
+      ALLOWED_ADMIN_EMAIL_DOMAINS: ${TDM_ALLOWED_ADMIN_EMAIL_DOMAINS:-dispostable.com,hackforla.org}
+      CLEANUP_INACTIVE_ENABLED: "false"
+      # All email goes to Mailpit: see http://localhost:8025
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+      SMTP_SECURE: "false"
+      SMTP_AUTH_USER: tdm@localhost.test
+      SMTP_AUTH_PASS: ""
+      SMTP_AUTH_DOMAIN: localhost
+      EMAIL_PUBLIC_COMMENT_LA_CITY: la-city@localhost.test
+      EMAIL_PUBLIC_COMMENT_WEB_TEAM: web-team@localhost.test
+      EMAIL_RECEIVER: notifications@localhost.test
+      DRO_CENTRAL_EMAIL: dro-central@localhost.test
+      DRO_VALLEY_EMAIL: dro-valley@localhost.test
+      DRO_WESTSIDE_EMAIL: dro-westside@localhost.test
+    ports:
+      - "${TDM_SERVER_HOST_PORT:-5001}:5001"
+    volumes:
+      - ./server:/usr/app
+      # Keep the image's Linux node_modules, not the host's
+      - /usr/app/node_modules
+      # The host's Flyway install (server/.flyway) is not needed here
+      - /usr/app/.flyway
+    # File change events don't reach containers through bind mounts from
+    # Windows, so nodemon polls (--legacy-watch)
+    command: npx nodemon --legacy-watch --watch server.js --watch app --watch middleware server.js
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://localhost:5001/api/calculations').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+    depends_on:
+      db-migrate:
+        condition: service_completed_successfully
+      mailpit:
+        condition: service_started
+
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile.dev
+    environment:
+      API_PROXY_TARGET: http://server:5001
+      VITE_USE_POLLING: "true"
+      # Don't try to open a browser inside the container
+      BROWSER: none
+    ports:
+      - "${TDM_CLIENT_HOST_PORT:-3000}:3000"
+    volumes:
+      - ./client:/usr/app
+      - /usr/app/node_modules
+    depends_on:
+      server:
+        condition: service_healthy
+
+  # Catches the email the server sends (registration, password reset, ...)
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "${TDM_MAILPIT_HOST_PORT:-8025}:8025"
+
+volumes:
+  sqldata:
