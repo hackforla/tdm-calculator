@@ -638,7 +638,7 @@ const archiveUser = async id => {
         };
       }
       // archives user and respective projects
-      const archiveUser = await request.execute("ArchiveUserAndProjects");
+      const archiveUser = await request.execute("Login_Archive");
       if (archiveUser) {
         // succeeds if user exists and is archived
         return {
@@ -686,7 +686,7 @@ const unarchiveUser = async id => {
         };
       }
       // proceed to unarchive user and projects
-      const unarchiveUser = await request.execute("UnarchiveUserAndProjects");
+      const unarchiveUser = await request.execute("Login_Unarchive");
       if (unarchiveUser && unarchiveUser.rowsAffected[0] > 0) {
         // succeeds if user exists and is unarchived and restored
         return {
@@ -756,7 +756,7 @@ const deleteUser = async id => {
         };
       }
       // deletes user and respective projects
-      const deleteUser = await request.execute("DeleteUserAndProjects");
+      const deleteUser = await request.execute("Login_Delete");
       if (deleteUser) {
         // succeeds if user exists and is deleted
         return {

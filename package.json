@@ -9,7 +9,9 @@
     "start:backend": "cd ./server && npm start",
     "start:frontend": "wait-on http://localhost:5001/api/calculations && cd ./client && npm start",
     "prepare": "husky",
-    "spellcheck": "npx cspell --config ./cspell.json \"./**/*.jsx\" --no-progress --no-exit-code"
+    "spellcheck": "npx cspell --config ./cspell.json \"./**/*.jsx\" --no-progress --no-exit-code",
+    "docker-compose": "docker-compose up --build",
+    "docker-compose-shared": "docker-compose -f docker-compose.yml -f docker-compose.shared-db.yml up --build"
   },
   "dependencies": {
     "wait-on": "^8.0.3"
