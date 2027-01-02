@@ -83,13 +83,8 @@ router.get(
  *       500:
  *         $ref: '#/components/responses/ServerError'
  */
-router.post("/", writeLimiter, jwtSession.validateUser, projectController.post);
-router.put(
-  "/hide",
-  writeLimiter,
-  jwtSession.validateUser,
-  projectController.hide
-);
+router.post("/", jwtSession.validateUser, projectController.post);
+router.put("/hide", jwtSession.validateUser, projectController.hide);
 /**
  * @openapi
  * /projects/trash:
@@ -122,24 +117,9 @@ router.put(
  *       500:
  *         $ref: '#/components/responses/ServerError'
  */
-router.put(
-  "/trash",
-  writeLimiter,
-  jwtSession.validateUser,
-  projectController.trash
-);
-router.put(
-  "/snapshot",
-  writeLimiter,
-  jwtSession.validateUser,
-  projectController.snapshot
-);
-router.put(
-  "/submit",
-  writeLimiter,
-  jwtSession.validateUser,
-  projectController.submit
-);
+router.put("/trash", jwtSession.validateUser, projectController.trash);
+router.put("/snapshot", jwtSession.validateUser, projectController.snapshot);
+router.put("/submit", jwtSession.validateUser, projectController.submit);
 router.get(
   "/verifyReplacement/:id",
   writeLimiter,
@@ -148,23 +128,18 @@ router.get(
 );
 router.put(
   "/replaceByProject",
-  writeLimiter,
   jwtSession.validateUser,
   projectController.replaceByProject
 );
 router.put(
   "/renameSnapshot",
-  writeLimiter,
   jwtSession.validateUser,
   projectController.renameSnapshot
 );
-router.put(
-  "/:id",
-  writeLimiter,
-  jwtSession.validateUser,
-  projectController.put
-);
-// Update calculation ID endpoint (no rate limiter). Can be called by admin or TDM Plan author.
+router.put("/:id", jwtSession.validateUser, projectController.put);
+// Update calculation ID endpoint. Can be called by admin or TDM Plan author.
+// Exempt from the write rate limit: see WRITE_LIMIT_EXEMPTIONS in
+// middleware/rateLimiter.js.
 router.put(
   "/updateCalculationId/:id",
   jwtSession.validateUser,
@@ -172,31 +147,22 @@ router.put(
 );
 router.put(
   "/updateDroId/:id",
-  writeLimiter,
   jwtSession.validateUser,
   projectController.updateDroId
 );
 router.put(
   "/updateAdminNotes/:id",
-  writeLimiter,
   jwtSession.validateUser,
   projectController.updateAdminNotes
 );
-router.delete(
-  "/:id",
-  writeLimiter,
-  jwtSession.validateUser,
-  projectController.del
-);
+router.delete("/:id", jwtSession.validateUser, projectController.del);
 router.put(
   "/updateTotals/:id",
-  writeLimiter,
   jwtSession.validateUser,
   projectController.updateTotals
 );
 router.put(
   "/submissions/:id",
-  writeLimiter,
   jwtSession.validateRoles(["isAdmin"]),
   projectController.putSubmission
 );

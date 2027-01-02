@@ -1,4 +1,8 @@
 const router = require("express").Router();
+const {
+  readLimiter,
+  writeMethodsLimiter
+} = require("../../middleware/rateLimiter");
 
 const aboutRoutes = require("./about.routes");
 const accountRoutes = require("./account.routes");
@@ -13,6 +17,13 @@ const projectShare = require("./projectShare.routes");
 const debugRoutes = require("./debug.routes");
 
 module.exports = router;
+
+// Rate-limit every request to the web API: reads (GET) and writes (POST, PUT,
+// PATCH, DELETE) have separate limits. These go before all the routes, so new
+// endpoints are limited too. See middleware/rateLimiter.js for the limits and
+// the one exempt endpoint.
+router.use(readLimiter);
+router.use(writeMethodsLimiter);
 
 router.use("/about", aboutRoutes);
 router.use("/accounts", accountRoutes);
