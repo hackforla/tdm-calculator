@@ -34,7 +34,6 @@ router.get(
 
 router.put(
   "/:id/roles",
-  writeLimiter,
   jwtSession.validateRoles(["isSecurityAdmin"]),
   accountController.putRoles
 );
@@ -60,20 +59,15 @@ router.put(
  *       500:
  *         $ref: '#/components/responses/ServerError'
  */
-router.post("/register", writeLimiter, accountController.register);
+router.post("/register", accountController.register);
 router.post(
   "/resendConfirmationEmail",
-  writeLimiter,
   accountController.resendConfirmationEmail
 );
-router.post(
-  "/confirmRegister",
-  writeLimiter,
-  accountController.confirmRegister
-);
+router.post("/confirmRegister", accountController.confirmRegister);
 
-router.post("/forgotPassword", writeLimiter, accountController.forgotPassword);
-router.post("/resetPassword", writeLimiter, accountController.resetPassword);
+router.post("/forgotPassword", accountController.forgotPassword);
+router.post("/resetPassword", accountController.resetPassword);
 
 /**
  * @openapi
@@ -116,21 +110,18 @@ router.get("/logout", (req, res) => {
 
 router.put(
   "/updateaccount",
-  writeLimiter,
   jwtSession.validateUser,
   accountController.updateAccount
 );
 
 router.put(
   "/:id/archiveaccount",
-  writeLimiter,
   jwtSession.validateRoles(["isSecurityAdmin"]),
   accountController.archiveById
 );
 
 router.put(
   "/:id/unarchiveaccount",
-  writeLimiter,
   jwtSession.validateRoles(["isSecurityAdmin"]),
   accountController.unarchiveById
 );
@@ -161,14 +152,12 @@ router.get(
 
 router.delete(
   "/cleanup-inactive",
-  writeLimiter,
   jwtSession.validateRoles(["isSecurityAdmin"]),
   accountController.cleanupInactive
 );
 
 router.delete(
   "/:id/deleteaccount",
-  writeLimiter,
   jwtSession.validateRoles(["isSecurityAdmin"]),
   accountController.deleteById
 );

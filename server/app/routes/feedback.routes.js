@@ -1,6 +1,5 @@
 const router = require("express").Router();
 const jwtSession = require("../../middleware/jwt-session");
-const { writeLimiter } = require("../../middleware/rateLimiter");
 const feedbackController = require("../controllers/feedback.controller");
 
 module.exports = router;
@@ -32,9 +31,4 @@ module.exports = router;
  *       500:
  *         $ref: '#/components/responses/ServerError'
  */
-router.post(
-  "/",
-  writeLimiter,
-  jwtSession.validateUser,
-  feedbackController.post
-);
+router.post("/", jwtSession.validateUser, feedbackController.post);

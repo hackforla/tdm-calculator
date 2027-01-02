@@ -10,11 +10,19 @@ const { truncate } = require("fs");
 const swaggerUi = require("swagger-ui-express");
 const { openapiSpec, swaggerUiOptions } = require("./app/docs/openapi");
 const scheduler = require("./app/jobs/scheduler");
+const { parseTrustProxy } = require("./app/utils/trust-proxy");
 
 dotenv.config();
 const port = process.env.PORT || 5000;
 
 const app = express();
+
+// So the rate limiters see each client's own IP address when the app runs
+// behind a load balancer or reverse proxy. See app/utils/trust-proxy.js.
+const trustProxy = parseTrustProxy(process.env.TRUST_PROXY);
+if (trustProxy !== undefined) {
+  app.set("trust proxy", trustProxy);
+}
 
 const helmetConfig = {
   useDefaults: truncate,
